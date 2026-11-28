@@ -1,7 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Security.Cryptography.Xml;
+using AppWeb.Validations;
 
 namespace AppWeb.Models
 {
@@ -14,6 +13,7 @@ namespace AppWeb.Models
         [Required]
         public String estado { get; set; } = "Pendiente";
         [Required, Column(TypeName = "decimal(18, 2)")]
+        [NumeroNoNegativo(ErrorMessage = "El total de la orden de compra no puede ser negativo")]
         public decimal total { get; set; }
 
         //relacion de m : 1 con OrdenCompra

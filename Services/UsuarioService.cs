@@ -42,6 +42,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Usuario>> ListarConRolAsync()
         {
             return await _usuarioRepo.Query()
+                .AsNoTracking()
                 .Include(u => u.Rol)
                 .ToListAsync();
         }

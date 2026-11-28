@@ -31,6 +31,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Pago>> ListarPagosAsync(string? buscar, string? metodoPago)
         {
             var query = _pagoRepo.Query()
+                .AsNoTracking()
                 .Include(p => p.venta)
                     .ThenInclude(v => v!.cliente)
                 .Include(p => p.usuario)
@@ -59,6 +60,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Venta>> ListarVentasPendientesAsync()
         {
             return await _ventaRepo.Query()
+                .AsNoTracking()
                 .Include(v => v.cliente)
                 .Where(v => v.estado == "Pendiente")
                 .OrderByDescending(v => v.idVenta)

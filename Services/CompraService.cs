@@ -70,7 +70,7 @@ namespace AppWeb.Services
 
         public async Task<IEnumerable<Proveedor>> ListarProveedoresAsync(string? buscar)
         {
-            var query = _proveedorRepo.Query().Include(p => p.OrdenesCompra).AsQueryable();
+            var query = _proveedorRepo.Query().AsNoTracking().Include(p => p.OrdenesCompra).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
                 string filtro = buscar.Trim();

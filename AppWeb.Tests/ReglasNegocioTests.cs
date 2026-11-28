@@ -4,6 +4,7 @@ using AppWeb.Repositories;
 using AppWeb.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AppWeb.Tests
 {
@@ -235,6 +236,73 @@ namespace AppWeb.Tests
                 // Re-cobrar venta ya pagada debe fallar
                 var cobroDuplicado = await cajaService.RegistrarCobroAsync(idVenta, usuario.id, "Efectivo", 100m, "Boleta");
                 Assert.False(cobroDuplicado.Ok);
+            }
+        }
+
+        [Fact]
+        public async Task ProductoService_CrearConStockInicial_GuardaProductoYStockEnUnaOperacion()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var productoService = new ProductoService(
+                    new Repository<Producto>(context),
+                    new Repository<Categoria>(context),
+                    new Repository<UnidadMedida>(context),
+                    new Repository<Stock>(context));
+
+                var cat = context.Categorias.First();
+                var uni = context.UnidadesMedida.First();
+                var nuevo = new Producto
+                {
+                    codigoBarras = "SKU-ATOMIC-01",
+                    nombre = "Taladro Percutor",
+                    stockActual = 15,
+                    stockMinimo = 3,
+                    precioCosto = 120m,
+                    precioVenta = 180m,
+                    idCategoria = cat.idCategoria,
+                    idUnidadMedida = uni.idUnidadMedida
+                };
+
+                await productoService.CrearConStockInicialAsync(nuevo);
+
+                var prodDb = await context.Productos.Include(p => p.Stocks)
+                    .FirstOrDefaultAsync(p => p.codigoBarras == "SKU-ATOMIC-01");
+                Assert.NotNull(prodDb);
+                Assert.Single(prodDb!.Stocks);
+                Assert.Equal(15, prodDb.Stocks.First().cantidad);
+            }
+        }
+
+        [Fact]
+        public async Task ConfiguracionService_CacheaYActualizaAlGuardar()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            using (var cache = new MemoryCache(new MemoryCacheOptions()))
+            {
+                var service = new ConfiguracionService(
+                    new Repository<ConfiguracionEmpresa>(context),
+                    new Repository<Rol>(context),
+                    new Repository<Usuario>(context),
+                    new Repository<Producto>(context),
+                    new Repository<Cliente>(context),
+                    new Repository<Proveedor>(context),
+                    cache);
+
+                var primera = await service.ObtenerActualCacheadaAsync();
+                Assert.NotNull(primera);
+                Assert.Equal("Ferretería Demo S.A.C.", primera!.razonSocial);
+
+                primera.razonSocial = "Ferretería Actualizada S.A.C.";
+                await service.GuardarAsync(primera);
+
+                var despuesDeGuardar = await service.ObtenerActualCacheadaAsync();
+                Assert.NotNull(despuesDeGuardar);
+                Assert.Equal("Ferretería Actualizada S.A.C.", despuesDeGuardar!.razonSocial);
             }
         }
     }

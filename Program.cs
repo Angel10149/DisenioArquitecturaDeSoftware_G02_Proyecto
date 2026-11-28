@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using AppWeb.Data;
 using AppWeb.Models;
 using AppWeb.Repositories;
@@ -27,13 +28,32 @@ builder.Services.AddScoped<ICajaService, CajaService>();
 builder.Services.AddScoped<IReporteService, ReporteService>();
 builder.Services.AddScoped<IConfiguracionService, ConfiguracionService>();
 
-//SESIONES
+//SESIONES Y CACHÉ EN MEMORIA
+builder.Services.AddMemoryCache();
 builder.Services.AddDistributedMemoryCache();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("LoginLimit", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+var cookieSecurePolicy = builder.Environment.IsDevelopment()
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(20);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
 });
 //Autenticaciones con cookies
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
@@ -44,6 +64,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.SlidingExpiration = true;
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
 });
 
 var app = builder.Build();
@@ -79,25 +101,29 @@ using (var scope = app.Services.CreateScope())
         }
 
         var rolAdmin = db.Roles.FirstOrDefault(r => r.nameRol == "Administrador");
-        const string correoAdminDefault = "administrador@gmail.com";
-        bool existeAdmin = db.Usuarios.Any(u =>
-            (u.estado && u.Rol != null && u.Rol.nameRol == "Administrador") ||
-            u.correo == correoAdminDefault);
-
-        if (rolAdmin != null && !existeAdmin)
+        var correoAdminDefault = app.Configuration["SeedAdmin:Email"];
+        var passwordAdminDefault = app.Configuration["SeedAdmin:Password"];
+        if (rolAdmin != null && !string.IsNullOrWhiteSpace(correoAdminDefault) && !string.IsNullOrWhiteSpace(passwordAdminDefault))
         {
-            var passwordHasher = new PasswordHasher<Usuario>();
-            var adminDefault = new Usuario
+            bool existeAdmin = db.Usuarios.Any(u =>
+                (u.estado && u.Rol != null && u.Rol.nameRol == "Administrador") ||
+                u.correo == correoAdminDefault);
+
+            if (!existeAdmin)
             {
-                nombreUsuario = "Administrador",
-                correo = correoAdminDefault,
-                telefono = "999999999",
-                estado = true,
-                IDROL = rolAdmin.idRol
-            };
-            adminDefault.password = passwordHasher.HashPassword(adminDefault, "administrador123");
-            db.Usuarios.Add(adminDefault);
-            db.SaveChanges();
+                var passwordHasher = new PasswordHasher<Usuario>();
+                var adminDefault = new Usuario
+                {
+                    nombreUsuario = "Administrador",
+                    correo = correoAdminDefault.Trim(),
+                    telefono = "999999999",
+                    estado = true,
+                    IDROL = rolAdmin.idRol
+                };
+                adminDefault.password = passwordHasher.HashPassword(adminDefault, passwordAdminDefault);
+                db.Usuarios.Add(adminDefault);
+                db.SaveChanges();
+            }
         }
     }
     catch (Exception ex)
@@ -110,11 +136,13 @@ using (var scope = app.Services.CreateScope())
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
 }
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 

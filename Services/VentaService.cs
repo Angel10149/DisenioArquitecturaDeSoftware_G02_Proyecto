@@ -36,6 +36,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Venta>> ListarAsync(string? buscar, string? estado)
         {
             var query = _ventaRepo.Query()
+                .AsNoTracking()
                 .Include(v => v.cliente)
                 .Include(v => v.usuario)
                 .Include(v => v.cotizacion)
@@ -248,7 +249,7 @@ namespace AppWeb.Services
 
         public async Task<IEnumerable<Cliente>> ListarClientesAsync(string? buscar)
         {
-            var query = _clienteRepo.Query().Include(c => c.Ventas).AsQueryable();
+            var query = _clienteRepo.Query().AsNoTracking().Include(c => c.Ventas).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
                 string filtro = buscar.Trim();
@@ -315,6 +316,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Cotizacion>> ListarCotizacionesAsync(string? buscar, string? estado)
         {
             var query = _cotizacionRepo.Query()
+                .AsNoTracking()
                 .Include(c => c.cliente)
                 .Include(c => c.usuario)
                 .Include(c => c.DetalleCotizacions)

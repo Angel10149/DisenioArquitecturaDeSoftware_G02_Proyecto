@@ -188,6 +188,15 @@ namespace AppWeb.Tests
             var cfgIgvInvalido = CrearConfiguracionValida();
             cfgIgvInvalido.igv = 45m;
             Assert.False(ValidationHelper.Validar(cfgIgvInvalido).EsValido);
+
+            var ordenNegativa = new OrdenCompra { fechaCompra = DateTime.Now, estado = "Pendiente", total = -5m };
+            Assert.False(ValidationHelper.Validar(ordenNegativa).EsValido);
+
+            var pagoCero = new Pago { fechaPago = DateTime.Now, metodoPago = "Efectivo", estado = "Registrado", montoRecibido = 0m };
+            Assert.False(ValidationHelper.Validar(pagoCero).EsValido);
+
+            var pagoPositivo = new Pago { fechaPago = DateTime.Now, metodoPago = "Efectivo", estado = "Registrado", montoRecibido = 10m };
+            Assert.True(ValidationHelper.Validar(pagoPositivo).EsValido);
         }
 
         // 7. Fechas

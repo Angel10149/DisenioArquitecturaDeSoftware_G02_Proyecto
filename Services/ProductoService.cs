@@ -26,6 +26,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Producto>> ListarAsync(string? buscar, int? idCategoria)
         {
             var query = _productoRepo.Query()
+                .AsNoTracking()
                 .Include(p => p.categoria)
                 .Include(p => p.unidadMedida)
                 .AsQueryable();
@@ -86,16 +87,14 @@ namespace AppWeb.Services
             producto.descripcion = producto.descripcion?.Trim() ?? string.Empty;
             producto.estado = true;
 
-            await _productoRepo.AddAsync(producto);
-            await _productoRepo.SaveChangesAsync();
-
-            await _stockRepo.AddAsync(new Stock
+            producto.Stocks.Add(new Stock
             {
-                idProducto = producto.idProducto,
                 cantidad = producto.stockActual,
                 fecha_actualizacion = DateTime.Now
             });
-            await _stockRepo.SaveChangesAsync();
+
+            await _productoRepo.AddAsync(producto);
+            await _productoRepo.SaveChangesAsync();
         }
 
         public async Task<bool> ActualizarConStockAsync(int id, Producto producto)
@@ -143,7 +142,7 @@ namespace AppWeb.Services
 
         public async Task<IEnumerable<Categoria>> ListarCategoriasAsync(string? buscar)
         {
-            var query = _categoriaRepo.Query().Include(c => c.Productos).AsQueryable();
+            var query = _categoriaRepo.Query().AsNoTracking().Include(c => c.Productos).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
                 string filtro = buscar.Trim();

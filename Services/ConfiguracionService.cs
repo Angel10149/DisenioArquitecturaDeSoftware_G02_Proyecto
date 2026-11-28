@@ -1,17 +1,20 @@
 ﻿using AppWeb.Models;
 using AppWeb.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AppWeb.Services
 {
     public class ConfiguracionService : IConfiguracionService
     {
+        private const string CacheKeyConfiguracion = "ConfiguracionEmpresa_Actual";
         private readonly IRepository<ConfiguracionEmpresa> _configRepo;
         private readonly IRepository<Rol> _rolRepo;
         private readonly IRepository<Usuario> _usuarioRepo;
         private readonly IRepository<Producto> _productoRepo;
         private readonly IRepository<Cliente> _clienteRepo;
         private readonly IRepository<Proveedor> _proveedorRepo;
+        private readonly IMemoryCache _cache;
 
         public ConfiguracionService(
             IRepository<ConfiguracionEmpresa> configRepo,
@@ -19,7 +22,8 @@ namespace AppWeb.Services
             IRepository<Usuario> usuarioRepo,
             IRepository<Producto> productoRepo,
             IRepository<Cliente> clienteRepo,
-            IRepository<Proveedor> proveedorRepo)
+            IRepository<Proveedor> proveedorRepo,
+            IMemoryCache cache)
         {
             _configRepo = configRepo;
             _rolRepo = rolRepo;
@@ -27,6 +31,24 @@ namespace AppWeb.Services
             _productoRepo = productoRepo;
             _clienteRepo = clienteRepo;
             _proveedorRepo = proveedorRepo;
+            _cache = cache;
+        }
+
+        public async Task<ConfiguracionEmpresa?> ObtenerActualCacheadaAsync()
+        {
+            if (_cache.TryGetValue(CacheKeyConfiguracion, out ConfiguracionEmpresa? cached))
+                return cached;
+
+            var config = await _configRepo.Query()
+                .AsNoTracking()
+                .OrderBy(c => c.idConfiguracion)
+                .FirstOrDefaultAsync();
+
+            if (config != null)
+            {
+                _cache.Set(CacheKeyConfiguracion, config, TimeSpan.FromMinutes(10));
+            }
+            return config;
         }
 
         public async Task<ConfiguracionEmpresa> ObtenerOCrearActualAsync()
@@ -40,6 +62,7 @@ namespace AppWeb.Services
             config = new ConfiguracionEmpresa();
             await _configRepo.AddAsync(config);
             await _configRepo.SaveChangesAsync();
+            _cache.Remove(CacheKeyConfiguracion);
             return config;
         }
 
@@ -72,6 +95,7 @@ namespace AppWeb.Services
             }
 
             await _configRepo.SaveChangesAsync();
+            _cache.Remove(CacheKeyConfiguracion);
         }
 
         public async Task<ResumenSistemaDto> ObtenerResumenSistemaAsync()

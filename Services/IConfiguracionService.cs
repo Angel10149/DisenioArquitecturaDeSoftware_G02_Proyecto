@@ -6,6 +6,7 @@ namespace AppWeb.Services
 
     public interface IConfiguracionService
     {
+        Task<ConfiguracionEmpresa?> ObtenerActualCacheadaAsync();
         Task<ConfiguracionEmpresa> ObtenerOCrearActualAsync();
         Task GuardarAsync(ConfiguracionEmpresa model);
         Task<ResumenSistemaDto> ObtenerResumenSistemaAsync();

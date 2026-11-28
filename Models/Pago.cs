@@ -16,7 +16,7 @@ namespace AppWeb.Models
         public string metodoPago { get; set; } = string.Empty;
 
         [Required, Column(TypeName = "decimal(18, 2)")]
-        [NumeroNoNegativo(ErrorMessage = "El monto recibido no puede ser negativo")]
+        [NumeroPositivo(ErrorMessage = "El monto recibido debe ser mayor a 0")]
         public decimal montoRecibido { get; set; }
 
         [CampoObligatorio, StringLength(30)]

@@ -16,10 +16,10 @@ namespace AppWeb.Models
         public string ruc { get; set; } = String.Empty;
 
         [StringLength(200)]
-        public string? direccion { get; set; } = String.Empty;
+        public string? direccion { get; set; }
 
         [StringLength(20), TelefonoPeruano]
-        public string? telefono { get; set; } = String.Empty;
+        public string? telefono { get; set; }
 
         [StringLength(500), LogoRutaOUrl]
         public string? logoUrl { get; set; }
