@@ -1,5 +1,5 @@
 ﻿@model AppWeb.Models.Pago
-@inject AppWeb.Data.AppDbContext DbContext
+@inject AppWeb.Services.IConfiguracionService ConfiguracionService
 @{
     var comp = Model.Comprobantes?.FirstOrDefault();
     var tituloComp = comp != null ? $"{comp.tipoComprobante} {comp.serie}-{comp.numero}" : $"Pago #{Model.idPago}";
@@ -10,7 +10,7 @@
     var totalVenta = Model.venta?.total ?? 0m;
     var vuelto = Math.Max(0m, Model.montoRecibido - totalVenta);
 
-    var cfg = DbContext.ConfiguracionesEmpresa.FirstOrDefault();
+    var cfg = await ConfiguracionService.ObtenerActualCacheadaAsync();
     var logoUrl = !string.IsNullOrWhiteSpace(cfg?.logoUrl) ? cfg.logoUrl : "https://i.postimg.cc/FRcSYwJ6/Logo-MKG.webp";
     var razonSocial = !string.IsNullOrWhiteSpace(cfg?.razonSocial) ? cfg.razonSocial : "MKG Importaciones S.A.C.";
     var rucEmpresa = !string.IsNullOrWhiteSpace(cfg?.ruc) ? cfg.ruc : "20601234567";
@@ -116,7 +116,7 @@
             </div>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:20px; font-size:0.95rem;">
+        <div class="form-grid-2" style="gap:12px; margin-bottom:20px; font-size:0.95rem;">
             <div><strong>Cliente:</strong> @nombreCliente</div>
             <div><strong>Documento:</strong> @(cli != null ? $"{cli.tipoDocumento} {cli.numeroDocumento}" : "-")</div>
             <div><strong>Venta:</strong> #@Model.idVenta</div>

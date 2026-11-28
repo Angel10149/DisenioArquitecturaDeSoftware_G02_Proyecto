@@ -120,6 +120,9 @@
         }
         .chart-box,
         .stock-box {
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
@@ -170,11 +173,12 @@
         }
         .chart-bars {
             flex: 1;
+            min-width: 0;
             display: flex;
             justify-content: space-around;
             align-items: flex-end;
             height: 100%;
-            padding-left: 10px;
+            padding-left: 8px;
             gap: 4px;
             position: relative;
         }
@@ -195,6 +199,7 @@
             align-items: center;
             gap: 0.3rem;
             flex: 1;
+            min-width: 0;
             z-index: 1;
             transition: transform 0.3s ease;
             cursor: pointer;
@@ -206,7 +211,8 @@
             box-shadow: 0 4px 20px rgba(48, 77, 138, 0.3);
         }
         .bar {
-            width: 32px;
+            width: 100%;
+            max-width: 32px;
             background: #304D8A;
             border-radius: 4px 4px 0 0;
             min-height: 8px;
@@ -388,6 +394,9 @@
         }
         .pie-box,
         .top-box {
+            min-width: 0;
+            max-width: 100%;
+            overflow: hidden;
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
@@ -532,7 +541,10 @@
             -webkit-backdrop-filter: blur(10px);
             border-radius: 20px;
             border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 100%;
+            max-width: 100%;
             overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
             padding: 0.5rem 0;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
             transition: all 0.4s ease;
@@ -545,7 +557,7 @@
             border-collapse: collapse;
             font-size: 0.85rem;
             color: #1F2A56;
-            min-width: 600px;
+            min-width: 560px;
         }
         .data-table th {
             text-align: left;
@@ -559,6 +571,8 @@
             padding: 0.7rem 0.8rem;
             border-bottom: 1px solid #F5F5F5;
             transition: all 0.2s ease;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
         .data-table tr:hover td {
             background: #fafafa;
@@ -591,8 +605,8 @@
             transform: translateY(-4px);
             box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
         }
-        .metric-box .label {0
-<<0            font-size: 0.75rem;
+        .metric-box .label {
+            font-size: 0.75rem;
             font-weight: 500;
             text-transform: uppercase;
             letter-spacing: 0.5px;

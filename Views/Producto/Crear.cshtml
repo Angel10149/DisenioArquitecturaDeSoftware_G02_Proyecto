@@ -26,7 +26,7 @@
         <form asp-controller="Producto" asp-action="Crear" method="post" autocomplete="off">
             <div asp-validation-summary="All" style="color:#DC3545; margin-bottom:15px;"></div>
 
-            <div style="display:grid; grid-template-columns: 1fr 2fr; gap:14px; margin-bottom:14px;">
+            <div class="form-grid-1-2">
                 <div>
                     <label asp-for="codigoBarras" style="display:block; font-weight:500; margin-bottom:6px;">Código / SKU</label>
                     <input type="text" asp-for="codigoBarras" placeholder="Ej. PROD-001"
@@ -45,7 +45,7 @@
                           style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; font-family:inherit;"></textarea>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:14px;">
+            <div class="form-grid-2">
                 <div>
                     <label asp-for="idCategoria" style="display:block; font-weight:500; margin-bottom:6px;">Categoría</label>
                     <select asp-for="idCategoria" asp-items="@(new SelectList(categorias, "idCategoria", "nombre"))"
@@ -62,7 +62,7 @@
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:14px; margin-bottom:20px;">
+            <div class="form-grid-4">
                 <div>
                     <label asp-for="stockActual" style="display:block; font-weight:500; margin-bottom:6px;">Stock Actual</label>
                     <input type="number" asp-for="stockActual" min="0"

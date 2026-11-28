@@ -169,11 +169,53 @@
         /* ===== RESTO DE ESTILOS (comprimidos para mantener el código funcional) ===== */
         .main-content {
             flex: 1;
+            min-width: 0;
+            max-width: 100%;
+            overflow-x: clip;
             padding: 1.5rem 2rem;
             display: flex;
             flex-direction: column;
             gap: 1.5rem;
             animation: slideUp 0.6s ease-out;
+        }
+
+        /* ===== GRIDS RESPONSIVE REUTILIZABLES PARA FORMULARIOS Y REPORTES ===== */
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .form-grid-1-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .form-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .report-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-grid-2 > *,
+        .form-grid-1-2 > *,
+        .form-grid-3 > *,
+        .form-grid-4 > *,
+        .report-grid-2 > * {
+            min-width: 0;
         }
 
         .top-bar {
@@ -582,6 +624,15 @@
             .row-bottom {
                 grid-template-columns: 1fr;
             }
+            .report-grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .form-grid-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .form-grid-3 {
+                grid-template-columns: 1fr;
+            }
             #viewVentas .ventas-grid {
                 grid-template-columns: 1fr;
             }
@@ -601,15 +652,29 @@
         @media (max-width: 768px) {
             .sidebar {
                 flex: 0 0 60px;
+                width: 60px;
                 padding: 1rem 0.2rem;
                 transition: all 0.3s ease;
+                overflow-x: hidden;
             }
             .sidebar .logo-side {
                 max-width: 40px;
                 transition: all 0.3s ease;
             }
-            .sidebar nav a span {
+            .sidebar nav a span,
+            .sidebar nav .nav-group-toggle .nav-group-label span,
+            .sidebar nav .nav-group-toggle .nav-chevron {
                 display: none;
+            }
+            .sidebar nav .nav-group-toggle {
+                justify-content: center;
+                padding: 0.5rem 0.25rem;
+            }
+            .sidebar nav .nav-group-toggle .nav-group-label {
+                gap: 0;
+            }
+            .sidebar nav .nav-group-items {
+                padding-left: 0;
             }
             .sidebar nav a {
                 justify-content: center;
@@ -637,7 +702,24 @@
             }
 
             .main-content {
-                padding: 1rem;
+                padding: 1rem 1rem 80px 1rem;
+            }
+
+            .form-grid-2,
+            .form-grid-1-2,
+            .form-grid-3,
+            .form-grid-4 {
+                grid-template-columns: 1fr;
+            }
+
+            #viewConfiguracion .config-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.4rem;
+            }
+            #viewConfiguracion .config-item input,
+            #viewConfiguracion .config-item select {
+                width: 100%;
             }
 
             .menu-icon {
@@ -645,7 +727,20 @@
             }
 
             .cards-row {
-                grid-template-columns: 1fr 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .metric-card {
+                min-width: 0;
+                padding: 1rem;
+            }
+            .chart-box,
+            .stock-box,
+            .pie-box,
+            .top-box {
+                padding: 1rem;
+            }
+            .bar-label {
+                font-size: 0.62rem;
             }
 
             .top-bar {
@@ -679,6 +774,7 @@
             .login-left,
             .login-right {
                 flex: 1 1 100%;
+                min-width: 0;
                 width: 100%;
                 padding: 1.5rem;
             }
@@ -687,12 +783,14 @@
                 max-height: 250px;
             }
             .notif-dropdown {
-                min-width: 280px;
-                right: -80px;
+                min-width: min(280px, calc(100vw - 24px));
+                max-width: calc(100vw - 24px);
+                right: 0;
             }
             .profile-dropdown {
                 min-width: 180px;
-                right: -40px;
+                max-width: calc(100vw - 24px);
+                right: 0;
             }
             .donut-wrapper {
                 width: 120px;
@@ -738,13 +836,17 @@
                 grid-template-columns: 1fr;
             }
             .notif-dropdown {
-                min-width: 260px;
-                right: -100px;
-                max-width: 90vw;
+                min-width: min(260px, calc(100vw - 24px));
+                right: 0;
+                max-width: calc(100vw - 24px);
             }
             .profile-dropdown {
                 min-width: 160px;
-                right: -60px;
+                right: 0;
+                max-width: calc(100vw - 24px);
+            }
+            body:not(#page-dashboard) {
+                padding: 12px 12px 76px 12px;
             }
 
             .login-left .logo-img {

@@ -1,4 +1,4 @@
-@inject AppWeb.Data.AppDbContext DbContext
+@inject AppWeb.Services.IConfiguracionService ConfiguracionService
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
@@ -10,7 +10,7 @@
     var empresaNombre = "GRUPO MKG";
     try
     {
-        var cfg = DbContext.ConfiguracionesEmpresa.FirstOrDefault();
+        var cfg = await ConfiguracionService.ObtenerActualCacheadaAsync();
         if (cfg != null)
         {
             if (!string.IsNullOrWhiteSpace(cfg.logoUrl)) logoUrl = cfg.logoUrl;

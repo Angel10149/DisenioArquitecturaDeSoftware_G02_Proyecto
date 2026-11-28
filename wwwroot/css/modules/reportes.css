@@ -17,6 +17,10 @@
 
         #viewReportes .table-wrapper {
             border-top: 3px solid #304D8A;
+            min-width: 0;
+        }
+        #viewReportes .report-grid-2 .data-table {
+            min-width: 0;
         }
 
         #viewReportes .data-table th {

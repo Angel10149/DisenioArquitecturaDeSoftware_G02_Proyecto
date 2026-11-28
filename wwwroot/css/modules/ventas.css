@@ -73,7 +73,7 @@
             transform: scale(1.05) translateY(-2px);
             box-shadow: 0 8px 30px rgba(40, 167, 69, 0.3);
         }
-        #viewVentas .ventas-form .btn-aggregar:active {
+        #viewVentas .ventas-form .btn-agregar:active {
             transform: scale(0.95);
         }
 

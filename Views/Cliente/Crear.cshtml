@@ -24,7 +24,7 @@
         <form asp-controller="Cliente" asp-action="Crear" method="post" autocomplete="off">
             <div asp-validation-summary="All" style="color:#DC3545; margin-bottom:15px;"></div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:14px;">
+            <div class="form-grid-2">
                 <div>
                     <label asp-for="tipoDocumento" style="display:block; font-weight:500; margin-bottom:6px;">Tipo de Documento</label>
                     <select asp-for="tipoDocumento" style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; background:#fff;">
@@ -54,7 +54,7 @@
                        style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:14px;">
+            <div class="form-grid-2">
                 <div>
                     <label asp-for="telefono" style="display:block; font-weight:500; margin-bottom:6px;">Teléfono</label>
                     <input type="text" asp-for="telefono" placeholder="Ej. 987654321"

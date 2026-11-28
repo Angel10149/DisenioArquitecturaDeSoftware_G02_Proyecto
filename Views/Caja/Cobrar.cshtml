@@ -1,12 +1,12 @@
 ﻿@using System.Globalization
-@inject AppWeb.Data.AppDbContext DbContext
+@inject AppWeb.Services.IConfiguracionService ConfiguracionService
 @{
     ViewData["Title"] = "Cobrar Venta";
     Layout = "_LayoutDashboard";
     var ventasPendientes = ViewBag.VentasPendientes as IEnumerable<AppWeb.Models.Venta> ?? Enumerable.Empty<AppWeb.Models.Venta>();
     var ventaSel = ViewBag.VentaSeleccionada as AppWeb.Models.Venta;
     int? idVentaSel = ViewBag.IdVentaSeleccionada as int?;
-    var cfg = DbContext.ConfiguracionesEmpresa.FirstOrDefault();
+    var cfg = await ConfiguracionService.ObtenerActualCacheadaAsync();
     var serieBoleta = !string.IsNullOrWhiteSpace(cfg?.serieBoleta) ? cfg.serieBoleta : "B001";
     var serieFactura = !string.IsNullOrWhiteSpace(cfg?.serieFactura) ? cfg.serieFactura : "F001";
 }
@@ -104,7 +104,7 @@
             <form asp-controller="Caja" asp-action="Cobrar" method="post" autocomplete="off">
                 <input type="hidden" name="idVenta" value="@ventaSel.idVenta" />
 
-                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:16px; margin-bottom:16px;">
+                <div class="form-grid-3">
                     <div>
                         <label style="display:block; font-weight:500; margin-bottom:6px;">Método de Pago</label>
                         <select name="metodoPago" required
