@@ -1,6 +1,7 @@
 ﻿using AppWeb.Data;
 using AppWeb.Models;
 using AppWeb.Repositories;
+using AppWeb.Validations;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppWeb.Services
@@ -120,56 +121,111 @@ namespace AppWeb.Services
 
         public async Task<VentaOperacionResultado> CrearVentaAsync(int idCliente, int idUsuario, int? idCotizacion, bool aplicarIgv, List<DetalleVenta> detalles)
         {
+            if (detalles == null || detalles.Count == 0)
+                return new VentaOperacionResultado(false, "Debe agregar al menos un producto a la venta.", null);
+
+            if (detalles.Any(d => d.idproducto <= 0))
+                return new VentaOperacionResultado(false, "Todos los ítems deben tener un producto válido seleccionado.", null);
+
+            if (detalles.GroupBy(d => d.idproducto).Any(g => g.Count() > 1))
+                return new VentaOperacionResultado(false, "No se permiten productos duplicados en la misma venta. Agrupe la cantidad en una sola línea.", null);
+
+            var cliente = await _clienteRepo.GetByIdAsync(idCliente);
+            if (cliente == null || !cliente.estado)
+                return new VentaOperacionResultado(false, "El cliente seleccionado no existe o está inactivo.", null);
+
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var cantidadesPorProducto = detalles
-                    .GroupBy(d => d.idproducto)
-                    .ToDictionary(g => g.Key, g => g.Sum(x => x.cantidad));
-
-                foreach (var kvp in cantidadesPorProducto)
+                var preciosCotizados = new Dictionary<int, decimal>();
+                Cotizacion? cotizacion = null;
+                if (idCotizacion.HasValue && idCotizacion.Value > 0)
                 {
-                    var producto = await _productoRepo.GetByIdAsync(kvp.Key);
+                    cotizacion = await _cotizacionRepo.Query()
+                        .Include(c => c.DetalleCotizacions)
+                        .FirstOrDefaultAsync(c => c.idCotizacion == idCotizacion.Value);
+
+                    if (cotizacion == null)
+                    {
+                        await transaction.RollbackAsync();
+                        return new VentaOperacionResultado(false, "La cotización seleccionada no existe.", null);
+                    }
+                    if (cotizacion.estado != "Aprobada")
+                    {
+                        await transaction.RollbackAsync();
+                        return new VentaOperacionResultado(false, $"La cotización #{cotizacion.idCotizacion} no puede convertirse a venta porque su estado es '{cotizacion.estado}'.", null);
+                    }
+                    if (cotizacion.idCliente != idCliente)
+                    {
+                        await transaction.RollbackAsync();
+                        return new VentaOperacionResultado(false, "La cotización seleccionada pertenece a otro cliente.", null);
+                    }
+
+                    foreach (var dc in cotizacion.DetalleCotizacions)
+                    {
+                        preciosCotizados[dc.idProducto] = dc.precioUnitario;
+                    }
+                }
+
+                var ahora = ValidationHelper.AhoraPeru();
+                foreach (var det in detalles)
+                {
+                    if (det.cantidad <= 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return new VentaOperacionResultado(false, "La cantidad de cada producto debe ser mayor a 0.", null);
+                    }
+                    if (det.descuento < 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return new VentaOperacionResultado(false, "El descuento no puede ser negativo.", null);
+                    }
+
+                    var producto = await _productoRepo.GetByIdAsync(det.idproducto);
                     if (producto == null || !producto.estado)
                     {
                         await transaction.RollbackAsync();
                         return new VentaOperacionResultado(false, "Uno de los productos seleccionados no existe o está inactivo.", null);
                     }
 
-                    if (producto.stockActual < kvp.Value)
+                    if (producto.stockActual < det.cantidad)
                     {
                         await transaction.RollbackAsync();
-                        return new VentaOperacionResultado(false, $"Stock insuficiente para '{producto.nombre}'. Disponible: {producto.stockActual}, solicitado: {kvp.Value}.", null);
+                        return new VentaOperacionResultado(false, $"Stock insuficiente para '{producto.nombre}'. Disponible: {producto.stockActual}, solicitado: {det.cantidad}.", null);
                     }
 
-                    producto.stockActual -= kvp.Value;
+                    // ING-01 / ING-07: Precio autorizado desde servidor (cotización aprobada o catálogo BD) y recálculo de subtotal
+                    decimal precioAutorizado = preciosCotizados.TryGetValue(det.idproducto, out decimal precioNegociado)
+                        ? precioNegociado
+                        : producto.precioVenta;
+
+                    decimal bruto = Math.Round(det.cantidad * precioAutorizado, 2);
+                    if (det.descuento > bruto)
+                    {
+                        await transaction.RollbackAsync();
+                        return new VentaOperacionResultado(false, $"El descuento para '{producto.nombre}' no puede ser mayor al subtotal (S/ {bruto:N2}).", null);
+                    }
+
+                    det.precioUnitario = precioAutorizado;
+                    det.subtotal = Math.Round(bruto - det.descuento, 2);
+
+                    producto.stockActual -= det.cantidad;
                     _productoRepo.Update(producto);
                     await _stockRepo.AddAsync(new Stock
                     {
                         idProducto = producto.idProducto,
                         cantidad = producto.stockActual,
-                        fecha_actualizacion = DateTime.Now
+                        fecha_actualizacion = ahora
                     });
                 }
 
-                if (idCotizacion.HasValue && idCotizacion.Value > 0)
+                if (cotizacion != null)
                 {
-                    var cotizacion = await _cotizacionRepo.GetByIdAsync(idCotizacion.Value);
-                    if (cotizacion == null)
-                    {
-                        await transaction.RollbackAsync();
-                        return new VentaOperacionResultado(false, "La cotización seleccionada no existe", null);
-                    }
-                    if (cotizacion.estado != "Aprobada")
-                    {
-                        await transaction.RollbackAsync();
-                        return new VentaOperacionResultado(false, $"La cotización #{cotizacion.idCotizacion} no puede convertirse a venta porque su estado es '{cotizacion.estado}'", null);
-                    }
                     cotizacion.estado = "Convertida";
                     _cotizacionRepo.Update(cotizacion);
                 }
 
-                var subtotalVenta = detalles.Sum(d => d.subtotal);
+                var subtotalVenta = Math.Round(detalles.Sum(d => d.subtotal), 2);
                 decimal totalVenta = subtotalVenta;
                 if (aplicarIgv)
                 {
@@ -180,12 +236,12 @@ namespace AppWeb.Services
 
                 var venta = new Venta
                 {
-                    fechaVenta = DateTime.Now,
+                    fechaVenta = ahora,
                     estado = "Pendiente",
                     total = totalVenta,
                     idCliente = idCliente,
                     idUsuario = idUsuario,
-                    idCotizacion = (idCotizacion.HasValue && idCotizacion.Value > 0) ? idCotizacion.Value : null,
+                    idCotizacion = cotizacion?.idCotizacion,
                     DetalleVentas = detalles
                 };
 
@@ -228,7 +284,7 @@ namespace AppWeb.Services
                         {
                             idProducto = producto.idProducto,
                             cantidad = producto.stockActual,
-                            fecha_actualizacion = DateTime.Now
+                            fecha_actualizacion = ValidationHelper.AhoraPeru()
                         });
                     }
                 }
@@ -351,10 +407,65 @@ namespace AppWeb.Services
                 .FirstOrDefaultAsync(c => c.idCotizacion == id);
         }
 
-        public async Task CrearCotizacionAsync(Cotizacion cotizacion)
+        public async Task<VentaOperacionResultado> CrearCotizacionAsync(Cotizacion cotizacion)
         {
+            if (cotizacion == null)
+                return new VentaOperacionResultado(false, "Datos de cotización inválidos.", null);
+
+            var obs = cotizacion.observaciones?.Trim() ?? string.Empty;
+            if (obs.Length > 255)
+                return new VentaOperacionResultado(false, "Las observaciones no pueden exceder los 255 caracteres.", null);
+
+            var cliente = await _clienteRepo.GetByIdAsync(cotizacion.idCliente);
+            if (cliente == null || !cliente.estado)
+                return new VentaOperacionResultado(false, "El cliente seleccionado no existe o está inactivo.", null);
+
+            var detalles = cotizacion.DetalleCotizacions?.ToList() ?? new List<DetalleCotizacion>();
+            if (detalles.Count == 0)
+                return new VentaOperacionResultado(false, "Debe agregar al menos un producto a la cotización.", null);
+
+            if (detalles.Any(d => d.idProducto <= 0))
+                return new VentaOperacionResultado(false, "Todos los ítems deben tener un producto válido seleccionado.", null);
+
+            if (detalles.GroupBy(d => d.idProducto).Any(g => g.Count() > 1))
+                return new VentaOperacionResultado(false, "No se permiten productos duplicados en la misma cotización.", null);
+
+            foreach (var det in detalles)
+            {
+                if (det.cantidad <= 0)
+                    return new VentaOperacionResultado(false, "La cantidad de cada producto debe ser mayor a 0.", null);
+
+                if (det.precioUnitario <= 0 || det.descuento < 0)
+                    return new VentaOperacionResultado(false, "El precio unitario debe ser mayor a 0 y el descuento no puede ser negativo.", null);
+
+                var producto = await _productoRepo.GetByIdAsync(det.idProducto);
+                if (producto == null || !producto.estado)
+                    return new VentaOperacionResultado(false, "Uno de los productos seleccionados no existe o está inactivo.", null);
+
+                // ING-01 (confirmado): Precio negociable con margen mínimo >= precioCosto
+                if (det.precioUnitario < producto.precioCosto)
+                    return new VentaOperacionResultado(false, $"El precio negociado para '{producto.nombre}' (S/ {det.precioUnitario:N2}) no puede ser menor al costo (S/ {producto.precioCosto:N2}).", null);
+
+                decimal bruto = Math.Round(det.cantidad * det.precioUnitario, 2);
+                if (det.descuento > bruto)
+                    return new VentaOperacionResultado(false, $"El descuento para '{producto.nombre}' no puede ser mayor al subtotal.", null);
+
+                decimal subtotalNeto = Math.Round(bruto - det.descuento, 2);
+                decimal costoMinimo = Math.Round(det.cantidad * producto.precioCosto, 2);
+                if (subtotalNeto < costoMinimo)
+                    return new VentaOperacionResultado(false, $"El precio neto tras descuento para '{producto.nombre}' no puede quedar por debajo del costo total (S/ {costoMinimo:N2}).", null);
+
+                det.subtotal = subtotalNeto;
+            }
+
+            cotizacion.fechaEmision = ValidationHelper.AhoraPeru();
+            cotizacion.estado = "Pendiente";
+            cotizacion.observaciones = obs;
+            cotizacion.total = Math.Round(detalles.Sum(d => d.subtotal), 2);
+
             await _cotizacionRepo.AddAsync(cotizacion);
             await _cotizacionRepo.SaveChangesAsync();
+            return new VentaOperacionResultado(true, null, cotizacion.idCotizacion);
         }
 
         public async Task<VentaOperacionResultado> CambiarEstadoCotizacionAsync(int id, string nuevoEstado)

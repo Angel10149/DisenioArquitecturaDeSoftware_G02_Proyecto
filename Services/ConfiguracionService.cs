@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Repositories;
+using AppWeb.Validations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -74,7 +75,17 @@ namespace AppWeb.Services
 
             if (config == null)
             {
-                model.fechaActualizacion = DateTime.Now;
+                model.razonSocial = model.razonSocial.Trim();
+                model.ruc = model.ruc.Trim();
+                model.direccion = model.direccion?.Trim();
+                model.telefono = model.telefono?.Trim();
+                model.logoUrl = string.IsNullOrWhiteSpace(model.logoUrl) ? null : model.logoUrl.Trim();
+                model.moneda = model.moneda.Trim();
+                model.serieBoleta = model.serieBoleta.Trim();
+                model.serieFactura = model.serieFactura.Trim();
+                model.correo = string.IsNullOrWhiteSpace(model.correo) ? null : model.correo.Trim();
+                model.mensajePie = string.IsNullOrWhiteSpace(model.mensajePie) ? null : model.mensajePie.Trim();
+                model.fechaActualizacion = ValidationHelper.AhoraPeru();
                 await _configRepo.AddAsync(model);
             }
             else
@@ -90,7 +101,7 @@ namespace AppWeb.Services
                 config.serieFactura = model.serieFactura.Trim();
                 config.correo = string.IsNullOrWhiteSpace(model.correo) ? null : model.correo.Trim();
                 config.mensajePie = string.IsNullOrWhiteSpace(model.mensajePie) ? null : model.mensajePie.Trim();
-                config.fechaActualizacion = DateTime.Now;
+                config.fechaActualizacion = ValidationHelper.AhoraPeru();
                 _configRepo.Update(config);
             }
 

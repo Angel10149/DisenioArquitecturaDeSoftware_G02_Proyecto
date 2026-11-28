@@ -2,6 +2,7 @@
 using AppWeb.Models;
 using AppWeb.Repositories;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -103,6 +104,21 @@ namespace AppWeb.Tests
             new Repository<Comprobante>(context),
             new Repository<ConfiguracionEmpresa>(context),
             context);
+
+        private static CompraService CrearCompraService(AppDbContext context) => new(
+            new Repository<Proveedor>(context),
+            new Repository<RequerimientoCompra>(context),
+            new Repository<OrdenCompra>(context),
+            new Repository<IngresoMercaderia>(context),
+            new Repository<Producto>(context),
+            new Repository<Stock>(context),
+            context);
+
+        private static ProductoService CrearProductoService(AppDbContext context) => new(
+            new Repository<Producto>(context),
+            new Repository<Categoria>(context),
+            new Repository<UnidadMedida>(context),
+            new Repository<Stock>(context));
 
         [Fact]
         public async Task CrearVenta_ConStockSuficiente_DescuentaStockYAplicaIgv()
@@ -304,6 +320,332 @@ namespace AppWeb.Tests
                 Assert.NotNull(despuesDeGuardar);
                 Assert.Equal("Ferretería Actualizada S.A.C.", despuesDeGuardar!.razonSocial);
             }
+        }
+
+        [Fact]
+        public async Task CrearVenta_ConPrecioManipulado_UsaPrecioCatalogoYRecalculaTotal()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var service = CrearVentaService(context);
+                var cliente = context.Clientes.First();
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First(); // precioVenta = 50
+
+                var detalles = new List<DetalleVenta>
+                {
+                    // Intento de manipulación desde navegador: precio 0.01 y subtotal 0.02
+                    new() { idproducto = producto.idProducto, cantidad = 2, precioUnitario = 0.01m, descuento = 0m, subtotal = 0.02m }
+                };
+
+                var resultado = await service.CrearVentaAsync(cliente.idCliente, usuario.id, null, aplicarIgv: false, detalles);
+
+                Assert.True(resultado.Ok);
+                var venta = await context.Ventas.Include(v => v.DetalleVentas).FirstAsync(v => v.idVenta == resultado.IdVenta);
+                Assert.Equal(50m, venta.DetalleVentas.First().precioUnitario);
+                Assert.Equal(100m, venta.DetalleVentas.First().subtotal);
+                Assert.Equal(100m, venta.total);
+            }
+        }
+
+        [Fact]
+        public async Task CrearCotizacion_ValidaMargenMinimoSobreCosto_YPermiteNegociacionValida()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var service = CrearVentaService(context);
+                var cliente = context.Clientes.First();
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First(); // precioCosto = 20, precioVenta = 50
+
+                // Precio por debajo del costo -> rechazado
+                var cotBajoCosto = new Cotizacion
+                {
+                    idCliente = cliente.idCliente,
+                    idUsuario = usuario.id,
+                    observaciones = "Intento bajo costo",
+                    DetalleCotizacions = new List<DetalleCotizacion>
+                    {
+                        new() { idProducto = producto.idProducto, cantidad = 2, precioUnitario = 15m, descuento = 0m }
+                    }
+                };
+                var resBajo = await service.CrearCotizacionAsync(cotBajoCosto);
+                Assert.False(resBajo.Ok);
+                Assert.Contains("costo", resBajo.Error!, StringComparison.OrdinalIgnoreCase);
+
+                // Descuento que baja el neto por debajo del costo -> rechazado
+                var cotDescExcesivo = new Cotizacion
+                {
+                    idCliente = cliente.idCliente,
+                    idUsuario = usuario.id,
+                    observaciones = "Descuento excesivo",
+                    DetalleCotizacions = new List<DetalleCotizacion>
+                    {
+                        new() { idProducto = producto.idProducto, cantidad = 2, precioUnitario = 30m, descuento = 25m } // neto 35 < costo 40
+                    }
+                };
+                var resDesc = await service.CrearCotizacionAsync(cotDescExcesivo);
+                Assert.False(resDesc.Ok);
+
+                // Precio negociado válido (>= costo 20, < venta 50) -> aprobado y respetado al convertir a venta
+                var cotValida = new Cotizacion
+                {
+                    idCliente = cliente.idCliente,
+                    idUsuario = usuario.id,
+                    observaciones = "Precio negociado cliente VIP",
+                    DetalleCotizacions = new List<DetalleCotizacion>
+                    {
+                        new() { idProducto = producto.idProducto, cantidad = 2, precioUnitario = 35m, descuento = 0m }
+                    }
+                };
+                var resOk = await service.CrearCotizacionAsync(cotValida);
+                Assert.True(resOk.Ok);
+                Assert.Equal(70m, cotValida.total);
+
+                await service.CambiarEstadoCotizacionAsync(cotValida.idCotizacion, "Aprobada");
+                var ventaDesdeCot = await service.CrearVentaAsync(cliente.idCliente, usuario.id, cotValida.idCotizacion, false, new List<DetalleVenta>
+                {
+                    new() { idproducto = producto.idProducto, cantidad = 2, precioUnitario = 1m, descuento = 0m }
+                });
+                Assert.True(ventaDesdeCot.Ok);
+                var ventaDb = await context.Ventas.Include(v => v.DetalleVentas).FirstAsync(v => v.idVenta == ventaDesdeCot.IdVenta);
+                Assert.Equal(35m, ventaDb.DetalleVentas.First().precioUnitario);
+                Assert.Equal(70m, ventaDb.total);
+            }
+        }
+
+        [Fact]
+        public async Task CrearVentaYCotizacion_ConClienteInactivoOProductosDuplicados_SonRechazadas()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var service = CrearVentaService(context);
+                var cliente = context.Clientes.First();
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First();
+
+                // Productos duplicados en la misma venta
+                var resDup = await service.CrearVentaAsync(cliente.idCliente, usuario.id, null, false, new List<DetalleVenta>
+                {
+                    new() { idproducto = producto.idProducto, cantidad = 1, precioUnitario = 50m },
+                    new() { idproducto = producto.idProducto, cantidad = 1, precioUnitario = 50m }
+                });
+                Assert.False(resDup.Ok);
+                Assert.Contains("duplicados", resDup.Error!, StringComparison.OrdinalIgnoreCase);
+
+                // Cliente inactivo
+                cliente.estado = false;
+                await context.SaveChangesAsync();
+
+                var resClienteInactivo = await service.CrearVentaAsync(cliente.idCliente, usuario.id, null, false, new List<DetalleVenta>
+                {
+                    new() { idproducto = producto.idProducto, cantidad = 1, precioUnitario = 50m }
+                });
+                Assert.False(resClienteInactivo.Ok);
+                Assert.Contains("inactivo", resClienteInactivo.Error!, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        [Fact]
+        public async Task CompraService_MaquinaEstados_BloqueaTransicionesInvalidas()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var service = CrearCompraService(context);
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First();
+
+                var proveedor = new Proveedor
+                {
+                    ruc = "20999888777",
+                    razonSocial = "Distribuidora Norte S.A.C.",
+                    contacto = "Juan Perez",
+                    telefono = "+51 999888777",
+                    direccion = "Av. Industrial 500",
+                    email = "ventas@norte.pe",
+                    estado = true
+                };
+                context.Proveedores.Add(proveedor);
+
+                var req = new RequerimientoCompra
+                {
+                    idProducto = producto.idProducto,
+                    idUsuario = usuario.id,
+                    cantidadSugerida = 5,
+                    cantidadRequerida = 5,
+                    fechaRequerida = ValidationHelper.HoyPeru().AddDays(2),
+                    prioridad = "Alta",
+                    estado = "Pendiente",
+                    motivo = "Reposición",
+                    fechaCreacion = ValidationHelper.AhoraPeru()
+                };
+                context.RequerimientosCompra.Add(req);
+                await context.SaveChangesAsync();
+
+                // No se puede pasar requerimiento manualmente a "Atendido"
+                var reqAtendidoManual = await service.CambiarEstadoRequerimientoAsync(req.idRequerimiento, "Atendido");
+                Assert.False(reqAtendidoManual.Ok);
+
+                // Aprobar sí es válido
+                var reqAprobar = await service.CambiarEstadoRequerimientoAsync(req.idRequerimiento, "Aprobado");
+                Assert.True(reqAprobar.Ok);
+
+                // Ya aprobado, no puede volver a rechazarse
+                var reqRechazarDespues = await service.CambiarEstadoRequerimientoAsync(req.idRequerimiento, "Rechazado");
+                Assert.False(reqRechazarDespues.Ok);
+
+                // Crear orden de compra marca el requerimiento como "Atendido"
+                var ocRes = await service.CrearOrdenCompraAsync(proveedor.idProveedor, req.idRequerimiento, usuario.id, new List<DetalleOrdenCompra>
+                {
+                    new() { idProducto = producto.idProducto, cantidad = 5, precioUnitario = 18m, subtotal = 0m } // subtotal se recalcula
+                });
+                Assert.True(ocRes.Ok);
+                Assert.Equal(90m, ocRes.Orden!.total);
+
+                // No se puede marcar OC como "Recibida" manualmente
+                var ocRecibidaManual = await service.CambiarEstadoOrdenCompraAsync(ocRes.Orden.idOrdenCompra, "Recibida");
+                Assert.False(ocRecibidaManual.Ok);
+
+                // Anular OC y luego intentar reabrirla a Emitida -> bloqueado
+                var ocAnular = await service.CambiarEstadoOrdenCompraAsync(ocRes.Orden.idOrdenCompra, "Anulada");
+                Assert.True(ocAnular.Ok);
+                var ocReabrir = await service.CambiarEstadoOrdenCompraAsync(ocRes.Orden.idOrdenCompra, "Emitida");
+                Assert.False(ocReabrir.Ok);
+            }
+        }
+
+        [Fact]
+        public async Task RegistrarIngreso_ValidaProductoDeOrdenYCantidadesOrdenadas()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var service = CrearCompraService(context);
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First();
+
+                var proveedor = new Proveedor
+                {
+                    ruc = "20555444333",
+                    razonSocial = "Ferretera Sur S.A.C.",
+                    contacto = "Ana Lopez",
+                    telefono = "+51 955444333",
+                    direccion = "Av. Sur 200",
+                    email = "contacto@sur.pe",
+                    estado = true
+                };
+                context.Proveedores.Add(proveedor);
+
+                var req = new RequerimientoCompra
+                {
+                    idProducto = producto.idProducto,
+                    idUsuario = usuario.id,
+                    cantidadSugerida = 5,
+                    cantidadRequerida = 5,
+                    fechaRequerida = ValidationHelper.HoyPeru().AddDays(2),
+                    prioridad = "Media",
+                    estado = "Aprobado",
+                    motivo = "Reposición",
+                    fechaCreacion = ValidationHelper.AhoraPeru()
+                };
+                context.RequerimientosCompra.Add(req);
+                await context.SaveChangesAsync();
+
+                var ocRes = await service.CrearOrdenCompraAsync(proveedor.idProveedor, req.idRequerimiento, usuario.id, new List<DetalleOrdenCompra>
+                {
+                    new() { idProducto = producto.idProducto, cantidad = 5, precioUnitario = 19m }
+                });
+                Assert.True(ocRes.Ok);
+                var orden = ocRes.Orden!;
+
+                // 1) Producto que no pertenece a la orden -> rechazado
+                var resProdAjeno = await service.RegistrarIngresoAsync(orden, "Test", new List<DetalleIngreso>
+                {
+                    new() { idProducto = 9999, cantidadRecibida = 2, cantidadRechazada = 0, costoUnitario = 19m }
+                });
+                Assert.False(resProdAjeno.Ok);
+
+                // 2) Recibida + rechazada > ordenada (4 + 2 = 6 > 5) -> rechazado
+                var resExceso = await service.RegistrarIngresoAsync(orden, "Test", new List<DetalleIngreso>
+                {
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 4, cantidadRechazada = 2, costoUnitario = 19m }
+                });
+                Assert.False(resExceso.Ok);
+
+                // 3) Ingreso válido (4 recibidas + 1 rechazada = 5 <= 5) -> OK y actualiza stock
+                var resOk = await service.RegistrarIngresoAsync(orden, "Entrega parcial con 1 dañado", new List<DetalleIngreso>
+                {
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 4, cantidadRechazada = 1, costoUnitario = 19m }
+                });
+                Assert.True(resOk.Ok);
+                Assert.Equal(14, (await context.Productos.FindAsync(producto.idProducto))!.stockActual);
+
+                // 4) Segundo ingreso sobre la misma OC ya "Recibida" -> rechazado
+                var resDuplicado = await service.RegistrarIngresoAsync(orden, "Intento duplicado", new List<DetalleIngreso>
+                {
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 1, cantidadRechazada = 0, costoUnitario = 19m }
+                });
+                Assert.False(resDuplicado.Ok);
+            }
+        }
+
+        [Fact]
+        public async Task ProductoService_RechazaCategoriaInactiva_YDbContextRechazaCodigoBarrasDuplicado()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var productoService = CrearProductoService(context);
+                var catInactiva = new Categoria { nombre = "Descontinuados", descripcion = "Inactiva", estado = false };
+                context.Categorias.Add(catInactiva);
+                await context.SaveChangesAsync();
+
+                var uni = context.UnidadesMedida.First();
+                await Assert.ThrowsAsync<InvalidOperationException>(() => productoService.CrearConStockInicialAsync(new Producto
+                {
+                    codigoBarras = "SKU-INACT-01",
+                    nombre = "Producto Invalido",
+                    stockActual = 5,
+                    stockMinimo = 1,
+                    precioCosto = 10m,
+                    precioVenta = 20m,
+                    idCategoria = catInactiva.idCategoria,
+                    idUnidadMedida = uni.idUnidadMedida
+                }));
+
+                // Índice UNIQUE en AppDbContext rechaza codigoBarras duplicado directamente en BD
+                var catActiva = context.Categorias.First(c => c.estado);
+                context.Productos.Add(new Producto
+                {
+                    codigoBarras = "PROD-001", // ya existe
+                    nombre = "Duplicado",
+                    stockActual = 1,
+                    stockMinimo = 0,
+                    precioCosto = 5m,
+                    precioVenta = 10m,
+                    idCategoria = catActiva.idCategoria,
+                    idUnidadMedida = uni.idUnidadMedida
+                });
+                await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+            }
+        }
+
+        [Fact]
+        public void ValidationHelper_AhoraPeru_CorrespondeAZonaHorariaUtcMenos5()
+        {
+            var ahoraPeru = ValidationHelper.AhoraPeru();
+            var esperadoUtcMenos5 = DateTime.UtcNow.AddHours(-5);
+            Assert.True(Math.Abs((esperadoUtcMenos5 - ahoraPeru).TotalMinutes) < 2);
         }
     }
 }

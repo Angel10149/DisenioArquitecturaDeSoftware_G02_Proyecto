@@ -1,6 +1,7 @@
 ﻿using AppWeb.Data;
 using AppWeb.Models;
 using AppWeb.Repositories;
+using AppWeb.Validations;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppWeb.Services
@@ -181,6 +182,16 @@ namespace AppWeb.Services
             if (reqDb == null) return (false, "Requerimiento no encontrado.");
             if (reqDb.estado != "Pendiente") return (false, "Solo se pueden editar requerimientos en estado Pendiente.");
 
+            var producto = await _productoRepo.GetByIdAsync(requerimiento.idProducto);
+            if (producto == null || !producto.estado)
+                return (false, "El producto seleccionado no existe o está inactivo.");
+
+            if (requerimiento.cantidadRequerida <= 0)
+                return (false, "La cantidad requerida debe ser mayor a 0.");
+
+            if (requerimiento.fechaRequerida != reqDb.fechaRequerida && requerimiento.fechaRequerida < ValidationHelper.HoyPeru())
+                return (false, "La fecha requerida no puede ser anterior a la fecha actual.");
+
             reqDb.idProducto = requerimiento.idProducto;
             reqDb.cantidadSugerida = requerimiento.cantidadSugerida;
             reqDb.cantidadRequerida = requerimiento.cantidadRequerida;
@@ -195,12 +206,14 @@ namespace AppWeb.Services
 
         public async Task<(bool Ok, string? Error)> CambiarEstadoRequerimientoAsync(int id, string nuevoEstado)
         {
-            var estadosPermitidos = new[] { "Pendiente", "Aprobado", "Rechazado", "Atendido" };
-            if (!estadosPermitidos.Contains(nuevoEstado))
-                return (false, "Estado no válido.");
+            if (nuevoEstado != "Aprobado" && nuevoEstado != "Rechazado")
+                return (false, "Transición no permitida. Solo se puede aprobar o rechazar manualmente un requerimiento pendiente.");
 
             var reqDb = await _requerimientoRepo.GetByIdAsync(id);
             if (reqDb == null) return (false, "Requerimiento no encontrado.");
+
+            if (reqDb.estado != "Pendiente")
+                return (false, $"No se puede cambiar el estado del requerimiento #{reqDb.idRequerimiento} porque ya se encuentra en estado '{reqDb.estado}'.");
 
             reqDb.estado = nuevoEstado;
             _requerimientoRepo.Update(reqDb);
@@ -266,38 +279,100 @@ namespace AppWeb.Services
 
         public async Task<(bool Ok, string? Error, OrdenCompra? Orden)> CrearOrdenCompraAsync(int idProveedor, int idRequerimiento, int idUsuario, List<DetalleOrdenCompra> detalles)
         {
-            var orden = new OrdenCompra
-            {
-                fechaCompra = DateTime.Now,
-                estado = "Pendiente",
-                idProveedor = idProveedor,
-                idRequerimiento = idRequerimiento,
-                idUsuario = idUsuario,
-                total = detalles.Sum(d => d.subtotal),
-                DetalleOrdenCompras = detalles
-            };
+            if (detalles == null || detalles.Count == 0)
+                return (false, "Debe agregar al menos un producto a la orden de compra.", null);
 
-            await _ordenRepo.AddAsync(orden);
+            if (detalles.Any(d => d.idProducto <= 0))
+                return (false, "Todos los ítems deben tener un producto válido seleccionado.", null);
 
-            var req = await _requerimientoRepo.GetByIdAsync(idRequerimiento);
-            if (req != null && req.estado == "Aprobado")
+            if (detalles.GroupBy(d => d.idProducto).Any(g => g.Count() > 1))
+                return (false, "No se permiten productos duplicados en la misma orden de compra.", null);
+
+            var proveedor = await _proveedorRepo.GetByIdAsync(idProveedor);
+            if (proveedor == null || !proveedor.estado)
+                return (false, "El proveedor seleccionado no existe o está inactivo.", null);
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
+                var req = await _requerimientoRepo.GetByIdAsync(idRequerimiento);
+                if (req == null)
+                {
+                    await transaction.RollbackAsync();
+                    return (false, "El requerimiento de compra seleccionado no existe.", null);
+                }
+                if (req.estado != "Aprobado")
+                {
+                    await transaction.RollbackAsync();
+                    return (false, $"El requerimiento #{req.idRequerimiento} debe estar en estado 'Aprobado' (estado actual: '{req.estado}').", null);
+                }
+
+                foreach (var det in detalles)
+                {
+                    if (det.cantidad <= 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "La cantidad de cada producto debe ser mayor a 0.", null);
+                    }
+                    if (det.precioUnitario < 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "El precio unitario no puede ser negativo.", null);
+                    }
+
+                    var producto = await _productoRepo.GetByIdAsync(det.idProducto);
+                    if (producto == null || !producto.estado)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "Uno de los productos seleccionados no existe o está inactivo.", null);
+                    }
+
+                    det.subtotal = Math.Round(det.cantidad * det.precioUnitario, 2);
+                }
+
+                var orden = new OrdenCompra
+                {
+                    fechaCompra = ValidationHelper.AhoraPeru(),
+                    estado = "Pendiente",
+                    idProveedor = idProveedor,
+                    idRequerimiento = idRequerimiento,
+                    idUsuario = idUsuario,
+                    total = Math.Round(detalles.Sum(d => d.subtotal), 2),
+                    DetalleOrdenCompras = detalles
+                };
+
+                await _ordenRepo.AddAsync(orden);
+
                 req.estado = "Atendido";
                 _requerimientoRepo.Update(req);
-            }
 
-            await _ordenRepo.SaveChangesAsync();
-            return (true, null, orden);
+                await _ordenRepo.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return (true, null, orden);
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return (false, DbExceptionHelper.Traducir(ex), null);
+            }
         }
 
         public async Task<(bool Ok, string? Error)> CambiarEstadoOrdenCompraAsync(int id, string nuevoEstado)
         {
-            var estadosPermitidos = new[] { "Pendiente", "Emitida", "Recibida", "Anulada" };
-            if (!estadosPermitidos.Contains(nuevoEstado))
-                return (false, "Estado no válido.");
+            if (nuevoEstado == "Recibida")
+                return (false, "El estado 'Recibida' solo puede asignarse automáticamente al registrar un ingreso de mercadería.");
+
+            if (nuevoEstado != "Emitida" && nuevoEstado != "Anulada")
+                return (false, "Estado no válido. Solo se puede emitir o anular una orden de compra.");
 
             var orden = await _ordenRepo.GetByIdAsync(id);
             if (orden == null) return (false, "Orden de compra no encontrada.");
+
+            if (orden.estado == "Recibida" || orden.estado == "Anulada")
+                return (false, $"La orden de compra #{orden.idOrdenCompra} se encuentra en estado '{orden.estado}' y no puede modificarse.");
+
+            if (orden.estado == "Emitida" && nuevoEstado == "Emitida")
+                return (false, $"La orden de compra #{orden.idOrdenCompra} ya se encuentra emitida.");
 
             orden.estado = nuevoEstado;
             _ordenRepo.Update(orden);
@@ -361,54 +436,120 @@ namespace AppWeb.Services
 
         public async Task<(bool Ok, string? Error, int? IdIngreso)> RegistrarIngresoAsync(OrdenCompra orden, string? observaciones, List<DetalleIngreso> detalles)
         {
+            if (orden == null)
+                return (false, "La orden de compra es obligatoria.", null);
+
+            var obs = observaciones?.Trim() ?? string.Empty;
+            if (obs.Length > 255)
+                return (false, "Las observaciones no pueden exceder los 255 caracteres.", null);
+
+            if (detalles == null || detalles.Count == 0)
+                return (false, "Debe ingresar al menos un detalle de mercadería.", null);
+
+            if (detalles.Any(d => d.idProducto <= 0))
+                return (false, "Todos los ítems deben corresponder a un producto válido.", null);
+
+            if (detalles.GroupBy(d => d.idProducto).Any(g => g.Count() > 1))
+                return (false, "No se permiten productos duplicados en el mismo ingreso de mercadería.", null);
+
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
+                var ordenDb = await _ordenRepo.Query()
+                    .Include(o => o.DetalleOrdenCompras)
+                    .FirstOrDefaultAsync(o => o.idOrdenCompra == orden.idOrdenCompra);
+
+                if (ordenDb == null)
+                {
+                    await transaction.RollbackAsync();
+                    return (false, "La orden de compra seleccionada no existe.", null);
+                }
+
+                if (ordenDb.estado != "Pendiente" && ordenDb.estado != "Emitida")
+                {
+                    await transaction.RollbackAsync();
+                    return (false, $"La orden #{ordenDb.idOrdenCompra} no puede recibir mercadería en estado '{ordenDb.estado}'.", null);
+                }
+
+                var ordenadosPorProducto = ordenDb.DetalleOrdenCompras
+                    .GroupBy(d => d.idProducto)
+                    .ToDictionary(g => g.Key, g => g.Sum(x => x.cantidad));
+
+                var ahora = ValidationHelper.AhoraPeru();
+                foreach (var det in detalles)
+                {
+                    if (!ordenadosPorProducto.TryGetValue(det.idProducto, out int cantidadOrdenada))
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, $"El producto #{det.idProducto} no pertenece a la orden de compra #{ordenDb.idOrdenCompra}.", null);
+                    }
+
+                    if (det.cantidadRecibida < 0 || det.cantidadRechazada < 0 || det.costoUnitario < 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "Las cantidades recibidas, rechazadas y el costo unitario no pueden ser negativos.", null);
+                    }
+
+                    if (det.cantidadRecibida + det.cantidadRechazada <= 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "Cada detalle debe registrar al menos una cantidad recibida o rechazada mayor a 0.", null);
+                    }
+
+                    if (det.cantidadRecibida + det.cantidadRechazada > cantidadOrdenada)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, $"La suma de cantidad recibida y rechazada ({det.cantidadRecibida + det.cantidadRechazada}) supera la cantidad ordenada ({cantidadOrdenada}) para el producto #{det.idProducto}.", null);
+                    }
+
+                    var producto = await _productoRepo.GetByIdAsync(det.idProducto);
+                    if (producto == null)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, $"El producto #{det.idProducto} no existe en el catálogo.", null);
+                    }
+
+                    det.subtotal = Math.Round(det.cantidadRecibida * det.costoUnitario, 2);
+
+                    if (det.cantidadRecibida > 0)
+                    {
+                        producto.stockActual += det.cantidadRecibida;
+                        if (det.costoUnitario > 0)
+                        {
+                            producto.precioCosto = det.costoUnitario;
+                        }
+                        _productoRepo.Update(producto);
+
+                        await _stockRepo.AddAsync(new Stock
+                        {
+                            idProducto = producto.idProducto,
+                            cantidad = producto.stockActual,
+                            fecha_actualizacion = ahora
+                        });
+                    }
+                }
+
                 var ingreso = new IngresoMercaderia
                 {
-                    fechaIngreso = DateTime.Now,
+                    fechaIngreso = ahora,
                     estado = "Registrado",
-                    observaciones = observaciones?.Trim() ?? string.Empty,
-                    idOrdenCompra = orden.idOrdenCompra,
-                    idProveedor = orden.idProveedor,
+                    observaciones = obs,
+                    idOrdenCompra = ordenDb.idOrdenCompra,
+                    idProveedor = ordenDb.idProveedor,
                     DetalleIngresos = detalles
                 };
 
                 await _ingresoRepo.AddAsync(ingreso);
 
-                foreach (var det in detalles)
-                {
-                    if (det.cantidadRecibida > 0)
-                    {
-                        var producto = await _productoRepo.GetByIdAsync(det.idProducto);
-                        if (producto != null)
-                        {
-                            producto.stockActual += det.cantidadRecibida;
-                            if (det.costoUnitario > 0)
-                            {
-                                producto.precioCosto = det.costoUnitario;
-                            }
-                            _productoRepo.Update(producto);
-
-                            await _stockRepo.AddAsync(new Stock
-                            {
-                                idProducto = producto.idProducto,
-                                cantidad = producto.stockActual,
-                                fecha_actualizacion = DateTime.Now
-                            });
-                        }
-                    }
-                }
-
-                orden.estado = "Recibida";
-                _ordenRepo.Update(orden);
+                ordenDb.estado = "Recibida";
+                _ordenRepo.Update(ordenDb);
 
                 await _ingresoRepo.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return (true, null, ingreso.idIngresoMercaderia);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 return (false, DbExceptionHelper.Traducir(ex), null);

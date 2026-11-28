@@ -88,7 +88,15 @@ namespace AppWeb.Controllers
                         int cant = cantidades[i];
                         decimal precio = preciosUnitarios[i];
 
-                        if (idProd <= 0) continue;
+                        if (idProd <= 0)
+                        {
+                            if (cant > 0)
+                            {
+                                ViewData["Error"] = $"Debe seleccionar un producto válido en la fila #{i + 1}.";
+                                return View();
+                            }
+                            continue;
+                        }
 
                         if (cant <= 0)
                         {

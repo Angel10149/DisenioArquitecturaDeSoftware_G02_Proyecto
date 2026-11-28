@@ -39,6 +39,34 @@ namespace AppWeb.Validations
         }
 
         /// <summary>
+        /// Zona horaria oficial de Perú (UTC-5) compatible con Windows y Linux.
+        /// </summary>
+        private static readonly TimeZoneInfo ZonaHorariaPeru = ResolverZonaHorariaPeru();
+
+        private static TimeZoneInfo ResolverZonaHorariaPeru()
+        {
+            try { return TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"); }
+            catch (TimeZoneNotFoundException)
+            {
+                try { return TimeZoneInfo.FindSystemTimeZoneById("America/Lima"); }
+                catch (TimeZoneNotFoundException)
+                {
+                    return TimeZoneInfo.CreateCustomTimeZone("Peru", TimeSpan.FromHours(-5), "Peru Standard Time", "Peru Standard Time");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Retorna la fecha y hora actual del servidor en zona horaria de Perú (UTC-5).
+        /// </summary>
+        public static DateTime AhoraPeru() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ZonaHorariaPeru);
+
+        /// <summary>
+        /// Retorna la fecha actual del servidor en zona horaria de Perú (UTC-5).
+        /// </summary>
+        public static DateOnly HoyPeru() => DateOnly.FromDateTime(AhoraPeru());
+
+        /// <summary>
         /// Valida un documento de identidad peruano según su tipo (DNI, RUC, CE, Pasaporte)
         /// </summary>
         public static bool EsDocumentoValido(string? tipoDocumento, string? numeroDocumento)

@@ -24,7 +24,7 @@ namespace AppWeb.Services
 
         Task<IEnumerable<Cotizacion>> ListarCotizacionesAsync(string? buscar, string? estado);
         Task<Cotizacion?> ObtenerCotizacionDetalleAsync(int id);
-        Task CrearCotizacionAsync(Cotizacion cotizacion);
+        Task<VentaOperacionResultado> CrearCotizacionAsync(Cotizacion cotizacion);
         Task<VentaOperacionResultado> CambiarEstadoCotizacionAsync(int id, string nuevoEstado);
     }
 }

@@ -77,6 +77,12 @@ namespace AppWeb.Controllers
                     return View();
                 }
 
+                if (observaciones != null && observaciones.Trim().Length > 255)
+                {
+                    ViewData["Error"] = "Las observaciones no pueden exceder los 255 caracteres.";
+                    return View();
+                }
+
                 ViewBag.IdOrdenSeleccionada = idOrdenCompra;
                 ViewBag.OrdenSeleccionada = orden;
 
@@ -94,7 +100,15 @@ namespace AppWeb.Controllers
                         int rech = cantidadesRechazadas[i];
                         decimal costo = costosUnitarios[i];
 
-                        if (idProd <= 0) continue;
+                        if (idProd <= 0)
+                        {
+                            if (rec > 0 || rech > 0)
+                            {
+                                ViewData["Error"] = $"Debe seleccionar un producto válido en la fila #{i + 1}.";
+                                return View();
+                            }
+                            continue;
+                        }
 
                         if (rec < 0 || rech < 0 || costo < 0)
                         {

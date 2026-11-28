@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -39,7 +40,7 @@ namespace AppWeb.Controllers
             var modelo = new RequerimientoCompra
             {
                 idProducto = idProducto ?? 0,
-                fechaRequerida = DateOnly.FromDateTime(DateTime.Today.AddDays(3)),
+                fechaRequerida = ValidationHelper.HoyPeru().AddDays(3),
                 prioridad = "Media",
                 estado = "Pendiente",
                 cantidadRequerida = 1
@@ -79,9 +80,15 @@ namespace AppWeb.Controllers
                 }
 
                 var producto = await _compraService.ObtenerProductoPorIdAsync(requerimiento.idProducto);
-                if (producto == null)
+                if (producto == null || !producto.estado)
                 {
-                    ModelState.AddModelError(nameof(requerimiento.idProducto), "El producto seleccionado no existe.");
+                    ModelState.AddModelError(nameof(requerimiento.idProducto), "El producto seleccionado no existe o está inactivo.");
+                    return View(requerimiento);
+                }
+
+                if (requerimiento.fechaRequerida < ValidationHelper.HoyPeru())
+                {
+                    ModelState.AddModelError(nameof(requerimiento.fechaRequerida), "La fecha requerida no puede ser anterior a la fecha actual.");
                     return View(requerimiento);
                 }
 
@@ -92,7 +99,7 @@ namespace AppWeb.Controllers
 
                 requerimiento.idUsuario = idUsuario;
                 requerimiento.estado = "Pendiente";
-                requerimiento.fechaCreacion = DateTime.Now;
+                requerimiento.fechaCreacion = ValidationHelper.AhoraPeru();
                 requerimiento.motivo = requerimiento.motivo?.Trim() ?? string.Empty;
 
                 await _compraService.CrearRequerimientoAsync(requerimiento);

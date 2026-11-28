@@ -2,6 +2,7 @@
 using AppWeb.Data;
 using AppWeb.Models;
 using AppWeb.Repositories;
+using AppWeb.Validations;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppWeb.Services
@@ -143,7 +144,7 @@ namespace AppWeb.Services
 
                 var pago = new Pago
                 {
-                    fechaPago = DateTime.Now,
+                    fechaPago = ValidationHelper.AhoraPeru(),
                     metodoPago = metodoNormalizado,
                     montoRecibido = montoRecibido,
                     estado = "Registrado",

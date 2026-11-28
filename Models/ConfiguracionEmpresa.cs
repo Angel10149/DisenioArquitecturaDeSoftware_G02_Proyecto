@@ -46,6 +46,6 @@ namespace AppWeb.Models
         [StringLength(250)]
         public string? mensajePie { get; set; }
 
-        public DateTime fechaActualizacion { get; set; } = DateTime.Now;
+        public DateTime fechaActualizacion { get; set; } = ValidationHelper.AhoraPeru();
     }
 }

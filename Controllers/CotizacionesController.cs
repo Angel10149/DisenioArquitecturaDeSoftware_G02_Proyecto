@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -65,6 +66,13 @@ namespace AppWeb.Controllers
                     return View();
                 }
 
+                var obs = observaciones?.Trim() ?? string.Empty;
+                if (obs.Length > 255)
+                {
+                    ViewData["Error"] = "Las observaciones no pueden exceder los 255 caracteres.";
+                    return View();
+                }
+
                 var detalles = new List<DetalleCotizacion>();
                 if (idProductos != null && cantidades != null && preciosUnitarios != null)
                 {
@@ -75,16 +83,24 @@ namespace AppWeb.Controllers
                         int cant = cantidades[i];
                         decimal precio = preciosUnitarios[i];
                         decimal desc = (descuentos != null && i < descuentos.Count) ? descuentos[i] : 0m;
-                        if (idProd <= 0) continue;
+                        if (idProd <= 0)
+                        {
+                            if (cant > 0 || precio > 0)
+                            {
+                                ViewData["Error"] = $"Debe seleccionar un producto válido en la fila #{i + 1}.";
+                                return View();
+                            }
+                            continue;
+                        }
 
                         if (cant <= 0)
                         {
-                            ViewData["Error"] = $"La cantidad de cada producto debe ser mayor a 0.";
+                            ViewData["Error"] = "La cantidad de cada producto debe ser mayor a 0.";
                             return View();
                         }
-                        if (precio < 0 || desc < 0)
+                        if (precio <= 0 || desc < 0)
                         {
-                            ViewData["Error"] = $"El precio unitario y el descuento no pueden ser negativos";
+                            ViewData["Error"] = "El precio unitario debe ser mayor a 0 y el descuento no puede ser negativo.";
                             return View();
                         }
 
@@ -92,7 +108,7 @@ namespace AppWeb.Controllers
 
                         if (desc > bruto)
                         {
-                            ViewData["Error"] = $"El descuento no puede ser mayor al subtotal del producto";
+                            ViewData["Error"] = "El descuento no puede ser mayor al subtotal del producto.";
                             return View();
                         }
 
@@ -115,18 +131,23 @@ namespace AppWeb.Controllers
 
                 var cotizacion = new Cotizacion
                 {
-                    fechaEmision = DateTime.Now,
+                    fechaEmision = ValidationHelper.AhoraPeru(),
                     estado = "Pendiente",
-                    observaciones = observaciones?.Trim() ?? string.Empty,
+                    observaciones = obs,
                     total = detalles.Sum(d => d.subtotal),
                     idCliente = idCliente,
                     idUsuario = idUsuario,
                     DetalleCotizacions = detalles
                 };
 
-                await _ventaService.CrearCotizacionAsync(cotizacion);
+                var resultado = await _ventaService.CrearCotizacionAsync(cotizacion);
+                if (!resultado.Ok)
+                {
+                    ViewData["Error"] = resultado.Error;
+                    return View();
+                }
 
-                TempData["Mensaje"] = $"Cotización #{cotizacion.idCotizacion} registrada correctamente.";
+                TempData["Mensaje"] = $"Cotización #{resultado.IdVenta} registrada correctamente.";
                 return RedirectToAction(nameof(Index));
             }
             catch (Exception ex)

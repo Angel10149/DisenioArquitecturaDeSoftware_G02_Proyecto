@@ -211,6 +211,49 @@ namespace AppWeb.Data
                 .Property(r => r.estado)
                 .HasDefaultValue(true);
 
+            // ÍNDICES ÚNICOS Y RESTRICCIONES CHECK DE INTEGRIDAD (ING-08)
+            modelBuilder.Entity<Usuario>()
+                .HasIndex(u => u.correo)
+                .IsUnique();
+
+            modelBuilder.Entity<Cliente>()
+                .HasIndex(c => c.numeroDocumento)
+                .IsUnique();
+
+            modelBuilder.Entity<Proveedor>()
+                .HasIndex(p => p.ruc)
+                .IsUnique();
+
+            modelBuilder.Entity<Producto>()
+                .HasIndex(p => p.codigoBarras)
+                .IsUnique();
+
+            modelBuilder.Entity<Categoria>()
+                .HasIndex(c => c.nombre)
+                .IsUnique();
+
+            modelBuilder.Entity<Comprobante>()
+                .HasIndex(c => new { c.serie, c.numero })
+                .IsUnique();
+
+            modelBuilder.Entity<Producto>().ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Producto_StockActual_NoNegativo", "[stockActual] >= 0");
+                t.HasCheckConstraint("CK_Producto_Precios_NoNegativos", "[precioCosto] >= 0 AND [precioVenta] >= 0");
+            });
+
+            modelBuilder.Entity<Venta>().ToTable(t =>
+                t.HasCheckConstraint("CK_Venta_Total_NoNegativo", "[total] >= 0"));
+
+            modelBuilder.Entity<DetalleVenta>().ToTable(t =>
+                t.HasCheckConstraint("CK_DetalleVenta_Cantidad_Positiva", "[cantidad] > 0"));
+
+            modelBuilder.Entity<OrdenCompra>().ToTable(t =>
+                t.HasCheckConstraint("CK_OrdenCompra_Total_NoNegativo", "[total] >= 0"));
+
+            modelBuilder.Entity<Pago>().ToTable(t =>
+                t.HasCheckConstraint("CK_Pago_MontoRecibido_Positivo", "[montoRecibido] > 0"));
+
             // Datos Precargados para la tabla de Roles
             modelBuilder.Entity<Rol>().HasData(
                 new Rol { idRol = 1, nameRol = "Administrador", descripcion = "Encargado de la gestión del sistema", estado = true },

@@ -45,6 +45,9 @@ namespace AppWeb.Migrations
 
                     b.HasKey("idCategoria");
 
+                    b.HasIndex("nombre")
+                        .IsUnique();
+
                     b.ToTable("Categorias");
                 });
 
@@ -96,6 +99,9 @@ namespace AppWeb.Migrations
 
                     b.HasKey("idCliente");
 
+                    b.HasIndex("numeroDocumento")
+                        .IsUnique();
+
                     b.ToTable("Clientes");
                 });
 
@@ -136,6 +142,9 @@ namespace AppWeb.Migrations
                     b.HasKey("idComprobante");
 
                     b.HasIndex("idPago");
+
+                    b.HasIndex("serie", "numero")
+                        .IsUnique();
 
                     b.ToTable("Comprobantes");
                 });
@@ -377,7 +386,10 @@ namespace AppWeb.Migrations
 
                     b.HasIndex("idventa");
 
-                    b.ToTable("DetalleVentas");
+                    b.ToTable("DetalleVentas", t =>
+                        {
+                            t.HasCheckConstraint("CK_DetalleVenta_Cantidad_Positiva", "[cantidad] > 0");
+                        });
                 });
 
             modelBuilder.Entity("AppWeb.Models.IngresoMercaderia", b =>
@@ -426,7 +438,8 @@ namespace AppWeb.Migrations
 
                     b.Property<string>("estado")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime>("fechaCompra")
                         .HasColumnType("datetime2");
@@ -451,7 +464,10 @@ namespace AppWeb.Migrations
 
                     b.HasIndex("idUsuario");
 
-                    b.ToTable("OrdenesCompra");
+                    b.ToTable("OrdenesCompra", t =>
+                        {
+                            t.HasCheckConstraint("CK_OrdenCompra_Total_NoNegativo", "[total] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AppWeb.Models.Pago", b =>
@@ -490,7 +506,10 @@ namespace AppWeb.Migrations
 
                     b.HasIndex("idVenta");
 
-                    b.ToTable("Pagos");
+                    b.ToTable("Pagos", t =>
+                        {
+                            t.HasCheckConstraint("CK_Pago_MontoRecibido_Positivo", "[montoRecibido] > 0");
+                        });
                 });
 
             modelBuilder.Entity("AppWeb.Models.Producto", b =>
@@ -538,11 +557,19 @@ namespace AppWeb.Migrations
 
                     b.HasKey("idProducto");
 
+                    b.HasIndex("codigoBarras")
+                        .IsUnique();
+
                     b.HasIndex("idCategoria");
 
                     b.HasIndex("idUnidadMedida");
 
-                    b.ToTable("Productos");
+                    b.ToTable("Productos", t =>
+                        {
+                            t.HasCheckConstraint("CK_Producto_Precios_NoNegativos", "[precioCosto] >= 0 AND [precioVenta] >= 0");
+
+                            t.HasCheckConstraint("CK_Producto_StockActual_NoNegativo", "[stockActual] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AppWeb.Models.Proveedor", b =>
@@ -587,6 +614,9 @@ namespace AppWeb.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("idProveedor");
+
+                    b.HasIndex("ruc")
+                        .IsUnique();
 
                     b.ToTable("Proveedores");
                 });
@@ -802,6 +832,9 @@ namespace AppWeb.Migrations
 
                     b.HasIndex("IDROL");
 
+                    b.HasIndex("correo")
+                        .IsUnique();
+
                     b.ToTable("Usuarios");
                 });
 
@@ -841,7 +874,10 @@ namespace AppWeb.Migrations
 
                     b.HasIndex("idUsuario");
 
-                    b.ToTable("Ventas");
+                    b.ToTable("Ventas", t =>
+                        {
+                            t.HasCheckConstraint("CK_Venta_Total_NoNegativo", "[total] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AppWeb.Models.Comprobante", b =>

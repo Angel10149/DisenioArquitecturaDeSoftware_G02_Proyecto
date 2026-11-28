@@ -11,6 +11,7 @@ namespace AppWeb.Models
         [Required]
         public DateTime fechaCompra { get; set; }
         [Required]
+        [StringLength(30, ErrorMessage = "El estado de la orden no puede exceder los 30 caracteres")]
         public String estado { get; set; } = "Pendiente";
         [Required, Column(TypeName = "decimal(18, 2)")]
         [NumeroNoNegativo(ErrorMessage = "El total de la orden de compra no puede ser negativo")]

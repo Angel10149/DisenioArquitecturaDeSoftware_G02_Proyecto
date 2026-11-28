@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Repositories;
+using AppWeb.Validations;
 using Microsoft.EntityFrameworkCore;
 
 namespace AppWeb.Services
@@ -82,6 +83,14 @@ namespace AppWeb.Services
 
         public async Task CrearConStockInicialAsync(Producto producto)
         {
+            var categoria = await _categoriaRepo.GetByIdAsync(producto.idCategoria);
+            if (categoria == null || !categoria.estado)
+                throw new InvalidOperationException("La categoría seleccionada no existe o está inactiva.");
+
+            var unidad = await _unidadRepo.GetByIdAsync(producto.idUnidadMedida);
+            if (unidad == null || !unidad.estado)
+                throw new InvalidOperationException("La unidad de medida seleccionada no existe o está inactiva.");
+
             producto.codigoBarras = producto.codigoBarras.Trim();
             producto.nombre = producto.nombre.Trim();
             producto.descripcion = producto.descripcion?.Trim() ?? string.Empty;
@@ -90,7 +99,7 @@ namespace AppWeb.Services
             producto.Stocks.Add(new Stock
             {
                 cantidad = producto.stockActual,
-                fecha_actualizacion = DateTime.Now
+                fecha_actualizacion = ValidationHelper.AhoraPeru()
             });
 
             await _productoRepo.AddAsync(producto);
@@ -101,6 +110,14 @@ namespace AppWeb.Services
         {
             var productoDb = await _productoRepo.GetByIdAsync(id);
             if (productoDb == null) return false;
+
+            var categoria = await _categoriaRepo.GetByIdAsync(producto.idCategoria);
+            if (categoria == null || !categoria.estado)
+                throw new InvalidOperationException("La categoría seleccionada no existe o está inactiva.");
+
+            var unidad = await _unidadRepo.GetByIdAsync(producto.idUnidadMedida);
+            if (unidad == null || !unidad.estado)
+                throw new InvalidOperationException("La unidad de medida seleccionada no existe o está inactiva.");
 
             bool cambioStock = productoDb.stockActual != producto.stockActual;
 
@@ -120,7 +137,7 @@ namespace AppWeb.Services
                 {
                     idProducto = productoDb.idProducto,
                     cantidad = productoDb.stockActual,
-                    fecha_actualizacion = DateTime.Now
+                    fecha_actualizacion = ValidationHelper.AhoraPeru()
                 });
             }
 
