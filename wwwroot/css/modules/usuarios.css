@@ -82,6 +82,15 @@
             font-weight: 600;
             color: #FFFFFF;
         }
+        .access-denied-code {
+            background: rgba(0, 0, 0, 0.25);
+            color: #FFFFFF;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
         .access-denied-body {
             padding: 2rem 1.75rem;
             text-align: center;
@@ -91,6 +100,19 @@
             font-size: 1.15rem;
             font-weight: 600;
             color: #1F2A56;
+        }
+        .access-denied-meta {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            background: #F8F9FA;
+            border: 1px solid #E9ECEF;
+            border-radius: 10px;
+            padding: 0.75rem 1.25rem;
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+            color: #343A40;
+            text-align: left;
         }
         .access-denied-divider {
             border: none;

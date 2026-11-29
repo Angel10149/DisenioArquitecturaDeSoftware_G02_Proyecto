@@ -107,24 +107,68 @@
         </div>
     </div>
 
-    <!-- ACCESOS RÁPIDOS -->
-    <div class="quick-access-section">
-        <h3>Accesos rápidos</h3>
-        <div class="quick-access">
-            <a asp-controller="Venta" asp-action="Index" class="quick-btn qb-ventas" data-view="ventas"><i class="fas fa-shopping-cart"></i><span class="label">Ventas</span></a>
-            <a asp-controller="Cotizaciones" asp-action="Index" class="quick-btn qb-ventas" data-view="cotizaciones"><i class="fas fa-file-signature"></i><span class="label">Cotizaciones</span></a>
-            <a asp-controller="Producto" asp-action="Index" class="quick-btn qb-inventario" data-view="inventory"><i class="fas fa-cube"></i><span class="label">Inventario</span></a>
-            <a asp-controller="Caja" asp-action="Index" class="quick-btn qb-caja" data-view="caja"><i class="fas fa-cash-register"></i><span class="label">Caja</span></a>
-            <a asp-controller="Cliente" asp-action="Index" class="quick-btn qb-clientes" data-view="clientes"><i class="fas fa-users"></i><span class="label">Clientes</span></a>
-            <a asp-controller="Proveedor" asp-action="Index" class="quick-btn qb-proveedores" data-view="proveedores"><i class="fas fa-truck"></i><span class="label">Proveedores</span></a>
-            <a asp-controller="RequerimientoCompra" asp-action="Index" class="quick-btn qb-proveedores" data-view="requerimientos"><i class="fas fa-clipboard-list"></i><span class="label">Requerimientos</span></a>
-            <a asp-controller="OrdenCompra" asp-action="Index" class="quick-btn qb-ventas" data-view="ordenes-compra"><i class="fas fa-file-invoice-dollar"></i><span class="label">Órdenes Compra</span></a>
-            <a asp-controller="IngresoMercaderia" asp-action="Index" class="quick-btn qb-inventario" data-view="ingresos"><i class="fas fa-dolly"></i><span class="label">Ingresos</span></a>
-            <a asp-controller="Reporte" asp-action="Index" class="quick-btn qb-reportes" data-view="reportes"><i class="fas fa-file-alt"></i><span class="label">Reportes</span></a>
-            <a asp-controller="Usuario" asp-action="Index" class="quick-btn qb-usuarios" data-view="usuarios"><i class="fas fa-user-cog"></i><span class="label">Usuarios</span></a>
-            <a href="#" class="quick-btn qb-configuracion" data-view="configuracion"><i class="fas fa-cog"></i><span class="label">Configuración</span></a>
+    <!-- ACCESOS RÁPIDOS (filtrados por rol) -->
+    @{
+        bool esAdminDash = User.IsInRole("Administrador");
+        bool esSocioDash = User.IsInRole("Socio");
+        bool esVendedorDash = User.IsInRole("Vendedor");
+        bool esCajeroDash = User.IsInRole("Cajero");
+        bool esInventarioDash = User.IsInRole("Encargado de Inventario");
+        bool esComprasDash = User.IsInRole("Encargado de Compras");
+        bool tieneAccesosRapidos = esAdminDash || esSocioDash || esVendedorDash || esCajeroDash || esInventarioDash || esComprasDash;
+    }
+    @if (tieneAccesosRapidos)
+    {
+        <div class="quick-access-section">
+            <h3>Accesos rápidos</h3>
+            <div class="quick-access">
+                @if (esAdminDash || esVendedorDash || esSocioDash)
+                {
+                    <a asp-controller="Venta" asp-action="Index" class="quick-btn qb-ventas" data-view="ventas"><i class="fas fa-shopping-cart"></i><span class="label">Ventas</span></a>
+                }
+                @if (esAdminDash || esVendedorDash)
+                {
+                    <a asp-controller="Cotizaciones" asp-action="Index" class="quick-btn qb-ventas" data-view="cotizaciones"><i class="fas fa-file-signature"></i><span class="label">Cotizaciones</span></a>
+                    <a asp-controller="Cliente" asp-action="Index" class="quick-btn qb-clientes" data-view="clientes"><i class="fas fa-users"></i><span class="label">Clientes</span></a>
+                }
+                @if (esAdminDash || esCajeroDash)
+                {
+                    <a asp-controller="Caja" asp-action="Index" class="quick-btn qb-caja" data-view="caja"><i class="fas fa-cash-register"></i><span class="label">Caja</span></a>
+                }
+                @if (esAdminDash || esInventarioDash)
+                {
+                    <a asp-controller="Producto" asp-action="Index" class="quick-btn qb-inventario" data-view="inventory"><i class="fas fa-box-open"></i><span class="label">Productos</span></a>
+                    <a asp-controller="Producto" asp-action="Index" asp-route-vista="inventario" class="quick-btn qb-inventario" data-view="inventory-stock"><i class="fas fa-boxes"></i><span class="label">Inventario</span></a>
+                }
+                else if (esSocioDash)
+                {
+                    <a asp-controller="Producto" asp-action="Index" asp-route-vista="inventario" class="quick-btn qb-inventario" data-view="inventory-stock"><i class="fas fa-boxes"></i><span class="label">Inventario</span></a>
+                }
+                @if (esAdminDash || esComprasDash || esSocioDash)
+                {
+                    <a asp-controller="Proveedor" asp-action="Index" class="quick-btn qb-proveedores" data-view="proveedores"><i class="fas fa-truck"></i><span class="label">Proveedores</span></a>
+                }
+                @if (esAdminDash || esInventarioDash || esComprasDash || esSocioDash)
+                {
+                    <a asp-controller="RequerimientoCompra" asp-action="Index" class="quick-btn qb-proveedores" data-view="requerimientos"><i class="fas fa-clipboard-list"></i><span class="label">Requerimientos</span></a>
+                }
+                @if (esAdminDash || esComprasDash || esSocioDash)
+                {
+                    <a asp-controller="OrdenCompra" asp-action="Index" class="quick-btn qb-ventas" data-view="ordenes-compra"><i class="fas fa-file-invoice-dollar"></i><span class="label">Órdenes de compra</span></a>
+                    <a asp-controller="IngresoMercaderia" asp-action="Index" class="quick-btn qb-inventario" data-view="ingresos"><i class="fas fa-dolly"></i><span class="label">Ingresos</span></a>
+                }
+                @if (esAdminDash || esSocioDash)
+                {
+                    <a asp-controller="Reporte" asp-action="Index" class="quick-btn qb-reportes" data-view="reportes"><i class="fas fa-file-alt"></i><span class="label">Reportes</span></a>
+                }
+                @if (esAdminDash)
+                {
+                    <a asp-controller="Usuario" asp-action="Index" class="quick-btn qb-usuarios" data-view="usuarios"><i class="fas fa-user-cog"></i><span class="label">Usuarios</span></a>
+                    <a asp-controller="Configuracion" asp-action="Index" class="quick-btn qb-configuracion" data-view="configuracion"><i class="fas fa-cog"></i><span class="label">Configuración</span></a>
+                }
+            </div>
         </div>
-    </div>
+    }
 
     <!-- FILA INFERIOR: VENTAS POR CATEGORÍA Y TOP PRODUCTOS -->
     <div class="row-bottom">

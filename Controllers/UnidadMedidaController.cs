@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AppWeb.Controllers
 {
-    [Authorize(Roles = "Administrador,Encargado de Inventario")]
+    [Authorize(Roles = "Administrador,Encargado de Inventario,Socio")]
     public class UnidadMedidaController : Controller
     {
         private readonly IProductoService _productoService;
@@ -24,6 +24,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public IActionResult Crear()
         {
             return View(new UnidadMedida { estado = true });
@@ -31,6 +32,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Crear(UnidadMedida unidad)
         {
             try
@@ -64,6 +66,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Editar(int id)
         {
             var unidad = await _productoService.ObtenerUnidadPorIdAsync(id);
@@ -78,6 +81,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Editar(int id, UnidadMedida unidad)
         {
             try
@@ -122,6 +126,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> CambiarEstado(int id)
         {
             try

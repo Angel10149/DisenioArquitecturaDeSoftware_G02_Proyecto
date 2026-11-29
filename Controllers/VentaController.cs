@@ -6,7 +6,7 @@ using System.Security.Claims;
 
 namespace AppWeb.Controllers
 {
-    [Authorize(Roles = "Administrador,Vendedor")]
+    [Authorize(Roles = "Administrador,Vendedor,Socio")]
     public class VentaController : Controller
     {
         private readonly IVentaService _ventaService;
@@ -40,6 +40,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Vendedor")]
         public async Task<IActionResult> Crear(int? idCotizacion)
         {
             await CargarDatosCrearAsync(idCotizacion);
@@ -48,6 +49,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Vendedor")]
         public async Task<IActionResult> Crear(
             int idCliente,
             int? idCotizacion,
@@ -160,6 +162,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Vendedor")]
         public async Task<IActionResult> Anular(int id)
         {
             try

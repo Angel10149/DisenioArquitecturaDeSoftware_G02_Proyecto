@@ -108,38 +108,55 @@ namespace AppWeb.Controllers
             }
 
             string filtro = q.Trim();
+            var resultados = new List<object>();
 
-            var productos = (await _reporteService.BuscarProductosRapidoAsync(filtro, 4))
-                .Select(p => new
-                {
-                    tipo = "Producto",
-                    icono = "fa-box",
-                    titulo = p.nombre,
-                    subtitulo = $"Stock: {p.stockActual} · S/ {p.precioVenta:N2}",
-                    url = Url.Action("Index", "Producto", new { buscar = p.nombre })
-                });
+            bool puedeVerProductos = User.IsInRole("Administrador") || User.IsInRole("Encargado de Inventario") || User.IsInRole("Socio");
+            bool puedeVerClientes = User.IsInRole("Administrador") || User.IsInRole("Vendedor");
+            bool puedeVerVentas = User.IsInRole("Administrador") || User.IsInRole("Vendedor") || User.IsInRole("Socio");
 
-            var clientes = (await _reporteService.BuscarClientesRapidoAsync(filtro, 4))
-                .Select(c => new
-                {
-                    tipo = "Cliente",
-                    icono = "fa-user",
-                    titulo = string.IsNullOrWhiteSpace(c.razonSocial) ? c.nombres : c.razonSocial,
-                    subtitulo = $"{c.tipoDocumento}: {c.numeroDocumento}",
-                    url = Url.Action("Index", "Cliente", new { buscar = c.numeroDocumento })
-                });
+            if (puedeVerProductos)
+            {
+                var productos = (await _reporteService.BuscarProductosRapidoAsync(filtro, 4))
+                    .Select(p => new
+                    {
+                        tipo = "Producto",
+                        icono = "fa-box",
+                        titulo = p.nombre,
+                        subtitulo = $"Stock: {p.stockActual} · S/ {p.precioVenta:N2}",
+                        url = Url.Action("Index", "Producto", new { buscar = p.nombre })
+                    });
+                resultados.AddRange(productos);
+            }
 
-            var ventas = (await _reporteService.BuscarVentasRapidoAsync(filtro, 3))
-                .Select(v => new
-                {
-                    tipo = "Venta",
-                    icono = "fa-shopping-cart",
-                    titulo = $"Venta #{v.idVenta}",
-                    subtitulo = $"S/ {v.total:N2} · {v.estado}",
-                    url = Url.Action("Detalle", "Venta", new { id = v.idVenta })
-                });
+            if (puedeVerClientes)
+            {
+                var clientes = (await _reporteService.BuscarClientesRapidoAsync(filtro, 4))
+                    .Select(c => new
+                    {
+                        tipo = "Cliente",
+                        icono = "fa-user",
+                        titulo = string.IsNullOrWhiteSpace(c.razonSocial) ? c.nombres : c.razonSocial,
+                        subtitulo = $"{c.tipoDocumento}: {c.numeroDocumento}",
+                        url = Url.Action("Index", "Cliente", new { buscar = c.numeroDocumento })
+                    });
+                resultados.AddRange(clientes);
+            }
 
-            return Json(productos.Concat<object>(clientes).Concat(ventas));
+            if (puedeVerVentas)
+            {
+                var ventas = (await _reporteService.BuscarVentasRapidoAsync(filtro, 3))
+                    .Select(v => new
+                    {
+                        tipo = "Venta",
+                        icono = "fa-shopping-cart",
+                        titulo = $"Venta #{v.idVenta}",
+                        subtitulo = $"S/ {v.total:N2} · {v.estado}",
+                        url = Url.Action("Detalle", "Venta", new { id = v.idVenta })
+                    });
+                resultados.AddRange(ventas);
+            }
+
+            return Json(resultados);
         }
 
         [HttpGet]
@@ -147,30 +164,39 @@ namespace AppWeb.Controllers
         {
             var items = new List<object>();
 
-            var stockBajo = await _reporteService.ListarTopProductosStockBajoAsync(3);
-            foreach (var p in stockBajo)
+            bool puedeVerProductos = User.IsInRole("Administrador") || User.IsInRole("Encargado de Inventario") || User.IsInRole("Socio");
+            bool puedeVerVentas = User.IsInRole("Administrador") || User.IsInRole("Vendedor") || User.IsInRole("Socio");
+
+            if (puedeVerProductos)
             {
-                items.Add(new
+                var stockBajo = await _reporteService.ListarTopProductosStockBajoAsync(3);
+                foreach (var p in stockBajo)
                 {
-                    icono = "fa-exclamation-triangle",
-                    color = "#DC3545",
-                    texto = $"Stock bajo: {p.nombre} ({p.stockActual} {p.unidadMedida?.abreviatura ?? "UNI"})",
-                    tiempo = "Inventario",
-                    url = Url.Action("Index", "Producto", new { buscar = p.nombre })
-                });
+                    items.Add(new
+                    {
+                        icono = "fa-exclamation-triangle",
+                        color = "#DC3545",
+                        texto = $"Stock bajo: {p.nombre} ({p.stockActual} {p.unidadMedida?.abreviatura ?? "UNI"})",
+                        tiempo = "Inventario",
+                        url = Url.Action("Index", "Producto", new { buscar = p.nombre })
+                    });
+                }
             }
 
-            var ultimasVentas = await _reporteService.ListarUltimasVentasAsync(2);
-            foreach (var v in ultimasVentas)
+            if (puedeVerVentas)
             {
-                items.Add(new
+                var ultimasVentas = await _reporteService.ListarUltimasVentasAsync(2);
+                foreach (var v in ultimasVentas)
                 {
-                    icono = "fa-shopping-cart",
-                    color = "#304D8A",
-                    texto = $"Venta #{v.idVenta} por S/ {v.total:N2} ({v.estado})",
-                    tiempo = v.fechaVenta.ToString("dd/MM HH:mm"),
-                    url = Url.Action("Detalle", "Venta", new { id = v.idVenta })
-                });
+                    items.Add(new
+                    {
+                        icono = "fa-shopping-cart",
+                        color = "#304D8A",
+                        texto = $"Venta #{v.idVenta} por S/ {v.total:N2} ({v.estado})",
+                        tiempo = v.fechaVenta.ToString("dd/MM HH:mm"),
+                        url = Url.Action("Detalle", "Venta", new { id = v.idVenta })
+                    });
+                }
             }
 
             return Json(items);

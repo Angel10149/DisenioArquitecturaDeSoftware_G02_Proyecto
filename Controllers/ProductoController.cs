@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AppWeb.Controllers
 {
-    [Authorize(Roles = "Administrador,Encargado de Inventario")]
+    [Authorize(Roles = "Administrador,Encargado de Inventario,Socio")]
     public class ProductoController : Controller
     {
         private readonly IProductoService _productoService;
@@ -33,6 +33,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Crear()
         {
             await CargarCatalogosAsync();
@@ -41,6 +42,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Crear(Producto producto, decimal? margenGanancia)
         {
             try
@@ -90,6 +92,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Editar(int id)
         {
             var producto = await _productoService.ObtenerPorIdAsync(id);
@@ -105,6 +108,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> Editar(int id, Producto producto, decimal? margenGanancia)
         {
             try
@@ -165,6 +169,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario")]
         public async Task<IActionResult> CambiarEstado(int id)
         {
             try

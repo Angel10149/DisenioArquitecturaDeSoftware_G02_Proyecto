@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AppWeb.Controllers
 {
-    [Authorize(Roles = "Administrador,Encargado de Compras")]
+    [Authorize(Roles = "Administrador,Encargado de Compras,Socio")]
     public class IngresoMercaderiaController : Controller
     {
         private readonly ICompraService _compraService;
@@ -31,6 +31,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Compras")]
         public async Task<IActionResult> Crear(int? idOrdenCompra)
         {
             await CargarOrdenesAsync();
@@ -46,6 +47,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Compras")]
         public async Task<IActionResult> Crear(
             int idOrdenCompra,
             string? observaciones,

@@ -1,19 +1,26 @@
 ﻿@{
     Layout = "_LayoutDashboard";
     ViewData["Title"] = "Acceso Denegado";
+    var moduloSolicitado = ViewBag.ModuloSolicitado as string ?? "Módulo restringido";
+    var rolActual = ViewBag.RolActual as string ?? "Sin rol asignado";
 }
 
 <div class="view-container active access-denied-page">
-    <div class="card access-denied-card">
+    <div class="card access-denied-card" role="alert">
         <div class="access-denied-header">
             <i class="fas fa-ban" aria-hidden="true"></i>
             <h2>Acceso Denegado</h2>
+            <span class="access-denied-code">HTTP 403</span>
         </div>
         <div class="access-denied-body">
             <h3>No tienes permisos para acceder a esta página</h3>
+            <div class="access-denied-meta">
+                <div><strong>Módulo solicitado:</strong> @moduloSolicitado</div>
+                <div><strong>Tu rol actual:</strong> @rolActual</div>
+            </div>
             <hr class="access-denied-divider" />
             <p class="text-muted access-denied-text">
-                Tu rol actual no tiene autorización para realizar esta acción. Si crees que es un error, comunícate con el administrador del sistema.
+                Tu rol actual no tiene autorización para realizar esta acción. Tu sesión permanece activa; si necesitas acceso, comunícate con el administrador del sistema.
             </p>
             <a asp-controller="Home" asp-action="Index" class="btn-action access-denied-btn">
                 <i class="fas fa-home" aria-hidden="true"></i>

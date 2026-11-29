@@ -7,7 +7,7 @@ using System.Security.Claims;
 
 namespace AppWeb.Controllers
 {
-    [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras")]
+    [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras,Socio")]
     public class RequerimientoCompraController : Controller
     {
         private readonly ICompraService _compraService;
@@ -33,6 +33,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras")]
         public async Task<IActionResult> Crear(int? idProducto)
         {
             await CargarProductosAsync();
@@ -62,6 +63,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras")]
         public async Task<IActionResult> Crear(RequerimientoCompra requerimiento)
         {
             try
@@ -115,6 +117,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras")]
         public async Task<IActionResult> Editar(int id)
         {
             var requerimiento = await _compraService.ObtenerRequerimientoPorIdAsync(id);
@@ -136,6 +139,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras")]
         public async Task<IActionResult> Editar(int id, RequerimientoCompra requerimiento)
         {
             try
@@ -171,6 +175,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Inventario,Encargado de Compras")]
         public async Task<IActionResult> CambiarEstado(int id, string nuevoEstado)
         {
             try

@@ -427,29 +427,67 @@ body.underline-links .btn-imprimir-prueba {
     background: #1F2A56;
 }
 
-/* ===== BOTÓN DE ACCESIBILIDAD EN CONFIGURACIÓN ===== */
-.acc-config-trigger .badge-count-inline {
+/* ===== BOTÓN DE ACCESIBILIDAD EN BARRA SUPERIOR (TODOS LOS ROLES) ===== */
+.top-acc-btn {
+    position: relative;
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: #1F2A56;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    padding: 0;
+}
+.top-acc-btn:hover,
+.top-acc-btn.active {
+    background: rgba(48, 77, 138, 0.12);
+    color: #304D8A;
+}
+.top-acc-btn .badge-count {
+    position: absolute;
+    top: -2px;
+    right: -2px;
     background: #DC3545;
     color: #FFFFFF;
-    font-size: 0.72rem;
+    font-size: 0.65rem;
     font-weight: 700;
     line-height: 1.2;
-    padding: 2px 7px;
+    padding: 1px 5px;
     border-radius: 20px;
-    min-width: 20px;
+    min-width: 17px;
     text-align: center;
     pointer-events: none;
 }
-body.high-contrast .acc-config-trigger .badge-count-inline {
-    background: #000000 !important;
+.top-acc-btn:focus-visible {
+    outline: 3px solid #304D8A !important;
+    outline-offset: 2px !important;
+}
+body.high-contrast .top-acc-btn {
     color: #FFD700 !important;
+    border-color: #FFD700 !important;
+    background: #141414 !important;
+}
+body.high-contrast .top-acc-btn:focus-visible {
+    outline: 3px solid #FFD700 !important;
+}
+body.high-contrast .access-denied-meta {
+    background: #222222 !important;
+    border-color: #666666 !important;
+    color: #FFFFFF !important;
 }
 
 /* ===== PANEL DE ACCESIBILIDAD ===== */
 .accessibility-panel {
     position: fixed;
-    bottom: 24px;
+    top: 72px;
     right: 24px;
+    bottom: auto;
     z-index: 1049;
     background: rgba(255, 255, 255, 0.98);
     backdrop-filter: blur(20px);
@@ -664,10 +702,11 @@ body.high-contrast .text-reader-active {
     .accessibility-panel {
         width: calc(100vw - 24px);
         max-width: 340px;
+        top: 64px;
         right: 12px;
-        bottom: 74px;
+        bottom: auto;
         padding: 1rem;
-        max-height: 70vh;
+        max-height: 75vh;
     }
 }
 

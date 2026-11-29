@@ -6,7 +6,7 @@ using System.Security.Claims;
 
 namespace AppWeb.Controllers
 {
-    [Authorize(Roles = "Administrador,Encargado de Compras")]
+    [Authorize(Roles = "Administrador,Encargado de Compras,Socio")]
     public class OrdenCompraController : Controller
     {
         private readonly ICompraService _compraService;
@@ -34,6 +34,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador,Encargado de Compras")]
         public async Task<IActionResult> Crear(int? idRequerimiento)
         {
             await CargarListasAsync();
@@ -49,6 +50,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Compras")]
         public async Task<IActionResult> Crear(
             int idProveedor,
             int idRequerimiento,
@@ -157,6 +159,7 @@ namespace AppWeb.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrador,Encargado de Compras")]
         public async Task<IActionResult> CambiarEstado(int id, string nuevoEstado)
         {
             try

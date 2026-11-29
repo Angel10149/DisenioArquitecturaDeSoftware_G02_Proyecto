@@ -14,16 +14,19 @@
                 <span>Ventas</span>
             </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a asp-controller="Cotizaciones" asp-action="Index"
-               style="background:#e2e6ea; color:#333; padding:9px 14px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:6px;">
-                <i class="fas fa-file-signature"></i> Cotizaciones
-            </a>
-            <a asp-controller="Venta" asp-action="Crear"
-               style="background:#304D8A; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
-                <i class="fas fa-plus"></i> Nueva Venta
-            </a>
-        </div>
+        @if (!User.IsInRole("Socio"))
+        {
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a asp-controller="Cotizaciones" asp-action="Index"
+                   style="background:#e2e6ea; color:#333; padding:9px 14px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:6px;">
+                    <i class="fas fa-file-signature"></i> Cotizaciones
+                </a>
+                <a asp-controller="Venta" asp-action="Crear"
+                   style="background:#304D8A; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+                    <i class="fas fa-plus"></i> Nueva Venta
+                </a>
+            </div>
+        }
     </div>
 
     @if (TempData["Mensaje"] != null)
@@ -139,7 +142,7 @@
                                    style="padding:4px 10px; border-radius:4px; text-decoration:none; font-size:0.85rem; color:#fff; background:#304D8A; margin-right:4px; display:inline-block;">
                                     Detalle
                                 </a>
-                                @if (v.estado == "Pendiente")
+                                @if (v.estado == "Pendiente" && !User.IsInRole("Socio"))
                                 {
                                     @if (User.IsInRole("Administrador") || User.IsInRole("Cajero"))
                                     {

@@ -6,21 +6,25 @@
     bool esVistaInventario = string.Equals(vistaActual, "inventario", StringComparison.OrdinalIgnoreCase);
 
     bool esAdmin = User.IsInRole("Administrador");
+    bool esSocio = User.IsInRole("Socio");
     bool esVendedor = User.IsInRole("Vendedor");
     bool esCajero = User.IsInRole("Cajero");
     bool esInventario = User.IsInRole("Encargado de Inventario");
     bool esCompras = User.IsInRole("Encargado de Compras");
 
-    bool puedeVerVentasCaja = esAdmin || esVendedor || esCajero;
-    bool puedeVerInventarioCompras = esAdmin || esInventario || esCompras;
-    bool puedeVerAdmin = esAdmin;
+    bool puedeVerVentasCaja = esAdmin || esVendedor || esCajero || esSocio;
+    bool puedeVerInventarioCompras = esAdmin || esInventario || esCompras || esSocio;
+    bool puedeVerAdmin = esAdmin || esSocio;
 
     bool isVentasCaja = currentController == "Venta" || currentController == "Cotizaciones" || currentController == "Cliente" || currentController == "Caja";
     bool isLogistica = currentController == "Producto" || currentController == "Categoria" || currentController == "UnidadMedida" || currentController == "Proveedor" || currentController == "RequerimientoCompra" || currentController == "OrdenCompra" || currentController == "IngresoMercaderia";
-    bool isAdmin = currentController == "Reporte" || currentController == "Usuario" || currentController == "Configuracion";
+    bool isAdmin = currentController == "Reporte" || (currentController == "Usuario" && currentAction != "Perfil") || currentController == "Configuracion";
+    bool isPerfil = currentController == "Usuario" && currentAction == "Perfil";
 
-    bool isProductosActivo = (currentController == "Producto" && !esVistaInventario) || currentController == "Categoria" || currentController == "UnidadMedida";
-    bool isInventarioActivo = currentController == "Producto" && esVistaInventario;
+    bool isProductosActivo = !esSocio && ((currentController == "Producto" && !esVistaInventario) || currentController == "Categoria" || currentController == "UnidadMedida");
+    bool isInventarioActivo = esSocio
+        ? (currentController == "Producto" || currentController == "Categoria" || currentController == "UnidadMedida")
+        : (currentController == "Producto" && esVistaInventario);
 
     var logoUrl = "https://i.postimg.cc/FRcSYwJ6/Logo-MKG.webp";
     var empresaNombre = "GRUPO MKG";
@@ -74,11 +78,14 @@
                                 <i class="fas fa-chevron-down nav-chevron"></i>
                             </button>
                             <div class="nav-group-items">
-                                @if (esAdmin || esVendedor)
+                                @if (esAdmin || esVendedor || esSocio)
                                 {
                                     <a class="@(currentController == "Venta" ? "active" : "")" asp-controller="Venta" asp-action="Index">
                                         <i class="fas fa-shopping-cart"></i><span>Ventas</span>
                                     </a>
+                                }
+                                @if (esAdmin || esVendedor)
+                                {
                                     <a class="@(currentController == "Cotizaciones" ? "active" : "")" asp-controller="Cotizaciones" asp-action="Index">
                                         <i class="fas fa-file-signature"></i><span>Cotizaciones</span>
                                     </a>
@@ -113,19 +120,25 @@
                                         <i class="fas fa-boxes"></i><span>Inventario</span>
                                     </a>
                                 }
-                                @if (esAdmin || esCompras)
+                                else if (esSocio)
+                                {
+                                    <a class="@(isInventarioActivo ? "active" : "")" asp-controller="Producto" asp-action="Index" asp-route-vista="inventario">
+                                        <i class="fas fa-boxes"></i><span>Inventario</span>
+                                    </a>
+                                }
+                                @if (esAdmin || esCompras || esSocio)
                                 {
                                     <a class="@(currentController == "Proveedor" ? "active" : "")" asp-controller="Proveedor" asp-action="Index">
                                         <i class="fas fa-truck"></i><span>Proveedores</span>
                                     </a>
                                 }
-                                @if (esAdmin || esInventario || esCompras)
+                                @if (esAdmin || esInventario || esCompras || esSocio)
                                 {
                                     <a class="@(currentController == "RequerimientoCompra" ? "active" : "")" asp-controller="RequerimientoCompra" asp-action="Index">
                                         <i class="fas fa-clipboard-list"></i><span>Requerimientos</span>
                                     </a>
                                 }
-                                @if (esAdmin || esCompras)
+                                @if (esAdmin || esCompras || esSocio)
                                 {
                                     <a class="@(currentController == "OrdenCompra" ? "active" : "")" asp-controller="OrdenCompra" asp-action="Index">
                                         <i class="fas fa-file-invoice-dollar"></i><span>Órdenes de compra</span>
@@ -149,14 +162,25 @@
                                 <a class="@(currentController == "Reporte" ? "active" : "")" asp-controller="Reporte" asp-action="Index">
                                     <i class="fas fa-file-alt"></i><span>Reportes</span>
                                 </a>
-                                <a class="@(currentController == "Usuario" ? "active" : "")" asp-controller="Usuario" asp-action="Index">
-                                    <i class="fas fa-user-cog"></i><span>Usuarios</span>
-                                </a>
-                                <a class="@(currentController == "Configuracion" ? "active" : "")" asp-controller="Configuracion" asp-action="Index">
-                                    <i class="fas fa-cog"></i><span>Configuración</span>
-                                </a>
+                                @if (esAdmin)
+                                {
+                                    <a class="@(currentController == "Usuario" && currentAction != "Perfil" ? "active" : "")" asp-controller="Usuario" asp-action="Index">
+                                        <i class="fas fa-user-cog"></i><span>Usuarios</span>
+                                    </a>
+                                    <a class="@(currentController == "Configuracion" ? "active" : "")" asp-controller="Configuracion" asp-action="Index">
+                                        <i class="fas fa-cog"></i><span>Configuración</span>
+                                    </a>
+                                }
                             </div>
                         </div>
+                    }
+
+                    @if (esSocio)
+                    {
+                        <div class="nav-section-title">Perfil</div>
+                        <a class="@(isPerfil ? "active" : "")" asp-controller="Usuario" asp-action="Perfil">
+                            <i class="fas fa-user-circle"></i><span>Mi perfil</span>
+                        </a>
                     }
 
                     <div class="logout-btn">
@@ -182,9 +206,22 @@
                     </div>
 
                     <div class="top-right">
+                        <!-- Accesibilidad (disponible para todos los usuarios autenticados) -->
+                        <button type="button"
+                                class="top-acc-btn"
+                                id="accessibilityToggle"
+                                title="Accesibilidad"
+                                aria-label="Abrir panel de accesibilidad"
+                                aria-expanded="false"
+                                aria-controls="accessibilityPanel"
+                                aria-haspopup="dialog">
+                            <i class="fas fa-universal-access" aria-hidden="true"></i>
+                            <span class="badge-count" id="accessibilityCounter" style="display:none;" aria-hidden="true">0</span>
+                        </button>
+
                         <!-- Notificaciones -->
                         <div class="notification-wrapper">
-                            <button class="notification-bell" id="notifBtn" aria-label="Notificaciones">
+                            <button type="button" class="notification-bell" id="notifBtn" aria-label="Notificaciones">
                                 <i class="fas fa-bell"></i>
                                 <span class="badge" id="notifBadge" style="display:none;">0</span>
                             </button>
@@ -196,26 +233,32 @@
                                         <div class="notif-text">Cargando notificaciones...</div>
                                     </div>
                                 </div>
-                                <div class="notif-footer">
-                                    <a asp-controller="Reporte" asp-action="Index">Ver alertas y reportes</a>
-                                </div>
+                                @if (esAdmin)
+                                {
+                                    <div class="notif-footer">
+                                        <a asp-controller="Reporte" asp-action="Index">Ver alertas y reportes</a>
+                                    </div>
+                                }
                             </div>
                         </div>
 
                         <!-- Perfil Usuario -->
                         <div class="profile-wrapper">
-                            <button class="admin-profile" id="profileBtn">
+                            <button type="button" class="admin-profile" id="profileBtn">
                                 <i class="fas fa-user"></i>
-                                @(User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Administrador")
+                                @(User.Identity?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Usuario")
                                 <i class="fas fa-chevron-down"></i>
                             </button>
                             <div class="profile-dropdown" id="profileDropdown">
                                 <button type="button" class="profile-item" id="perfilBtn" onclick="window.location.href='@Url.Action("Perfil", "Usuario")';">
                                     <i class="fas fa-user-circle"></i> Mi Perfil
                                 </button>
-                                <button type="button" class="profile-item" id="configBtn">
-                                    <i class="fas fa-cog"></i> Configuración
-                                </button>
+                                @if (esAdmin)
+                                {
+                                    <button type="button" class="profile-item" id="configBtn" onclick="window.location.href='@Url.Action("Index", "Configuracion")';">
+                                        <i class="fas fa-cog"></i> Configuración
+                                    </button>
+                                }
                                 <div class="profile-divider"></div>
                                 <button type="button" class="profile-item danger" id="logoutBtn" onclick="document.getElementById('logoutForm').submit();">
                                     <i class="fas fa-sign-out-alt"></i> Cerrar sesión
@@ -231,6 +274,9 @@
             </main>
         </div>
     </div>
+
+    <!-- PANEL DE ACCESIBILIDAD GLOBAL (disponible para todos los roles desde la barra superior) -->
+    <partial name="_PanelAccesibilidad" />
 
     <!-- SCRIPTS DE INTERACCIÓN DE INTERFAZ -->
     <script>

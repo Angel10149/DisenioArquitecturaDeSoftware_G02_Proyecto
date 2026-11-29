@@ -29,7 +29,9 @@ namespace AppWeb.Controllers
         {
             if (User.Identity?.IsAuthenticated == true)
             {
-                return User.IsInRole(RolAdministrador) ? null : RedirectToAction(nameof(AccesoDenegado));
+                return User.IsInRole(RolAdministrador)
+                    ? null
+                    : RedirectToAction(nameof(AccesoDenegado), new { returnUrl = Request.Path.Value });
             }
 
             bool existeAdmin = await _usuarioService.ExisteAdministradorActivoAsync();
@@ -171,9 +173,47 @@ namespace AppWeb.Controllers
             return RedirectToAction("Login", "Usuario");
         }
 
-        [HttpGet]
-        public IActionResult AccesoDenegado()
+        private static string ObtenerNombreModuloDesdeRuta(string? returnUrl)
         {
+            if (string.IsNullOrWhiteSpace(returnUrl))
+            {
+                return "Módulo restringido";
+            }
+
+            var rutaSinQuery = returnUrl.Split('?', '#')[0].Trim('/');
+            var primerSegmento = rutaSinQuery.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+
+            return primerSegmento?.ToLowerInvariant() switch
+            {
+                "venta" => "Ventas",
+                "cotizaciones" => "Cotizaciones",
+                "cliente" => "Clientes",
+                "caja" => "Caja",
+                "producto" => "Productos / Inventario",
+                "categoria" => "Categorías",
+                "unidadmedida" => "Unidades de medida",
+                "proveedor" => "Proveedores",
+                "requerimientocompra" => "Requerimientos de compra",
+                "ordencompra" => "Órdenes de compra",
+                "ingresomercaderia" => "Ingresos de mercadería",
+                "reporte" => "Reportes",
+                "usuario" => "Usuarios",
+                "configuracion" => "Configuración del sistema",
+                _ => "Módulo restringido"
+            };
+        }
+
+        [HttpGet]
+        public IActionResult AccesoDenegado(string? returnUrl = null)
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            var rutaSegura = !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+                ? returnUrl
+                : null;
+
+            ViewBag.ModuloSolicitado = ObtenerNombreModuloDesdeRuta(rutaSegura);
+            ViewBag.RutaSolicitada = rutaSegura;
+            ViewBag.RolActual = User.FindFirstValue(ClaimTypes.Role) ?? "Sin rol asignado";
             return View();
         }
 

@@ -45,7 +45,7 @@ namespace AppWeb.Controllers
         public decimal TotalCobradoCaja { get; set; }
     }
 
-    [Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador,Socio")]
     public class ReporteController : Controller
     {
         private readonly IReporteService _reporteService;
@@ -152,6 +152,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ExportarVentasCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
             var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
@@ -173,6 +174,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ExportarComprasCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
             var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
@@ -196,6 +198,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ExportarInventarioCsv()
         {
             var productos = await _reporteService.ListarProductosActivosAsync();
@@ -215,6 +218,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ExportarCajaCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
             var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
@@ -238,6 +242,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ExportarProductosMovimientoCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
             var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
@@ -268,6 +273,7 @@ namespace AppWeb.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public Task<IActionResult> ExportarCsv(string tipo, DateTime? fechaInicio, DateTime? fechaFin)
         {
             return (tipo?.Trim().ToLowerInvariant()) switch

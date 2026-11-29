@@ -15,21 +15,24 @@
             </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <form asp-controller="Reporte" asp-action="ExportarCsv" method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                <input type="hidden" name="fechaInicio" value="@Model.FechaInicio.ToString("yyyy-MM-dd")" />
-                <input type="hidden" name="fechaFin" value="@Model.FechaFin.ToString("yyyy-MM-dd")" />
-                <select name="tipo" style="padding:9px 12px; border:1px solid #ced4da; border-radius:8px; background:#fff; font-weight:500;">
-                    <option value="ventas">Reporte de Ventas</option>
-                    <option value="compras">Reporte de Compras / Ingresos</option>
-                    <option value="productos_cuadre">Cuadre Productos (Comprados vs. Vendidos vs. Stock)</option>
-                    <option value="inventario">Reporte de Inventario / Stock Actual</option>
-                    <option value="caja">Reporte de Caja / Pagos</option>
-                </select>
-                <button type="submit"
-                        style="background:#28A745; color:#fff; border:none; padding:9px 16px; border-radius:8px; cursor:pointer; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
-                    <i class="fas fa-file-csv"></i> Descargar CSV
-                </button>
-            </form>
+            @if (User.IsInRole("Administrador"))
+            {
+                <form asp-controller="Reporte" asp-action="ExportarCsv" method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <input type="hidden" name="fechaInicio" value="@Model.FechaInicio.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="fechaFin" value="@Model.FechaFin.ToString("yyyy-MM-dd")" />
+                    <select name="tipo" style="padding:9px 12px; border:1px solid #ced4da; border-radius:8px; background:#fff; font-weight:500;">
+                        <option value="ventas">Reporte de Ventas</option>
+                        <option value="compras">Reporte de Compras / Ingresos</option>
+                        <option value="productos_cuadre">Cuadre Productos (Comprados vs. Vendidos vs. Stock)</option>
+                        <option value="inventario">Reporte de Inventario / Stock Actual</option>
+                        <option value="caja">Reporte de Caja / Pagos</option>
+                    </select>
+                    <button type="submit"
+                            style="background:#28A745; color:#fff; border:none; padding:9px 16px; border-radius:8px; cursor:pointer; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-file-csv"></i> Descargar CSV
+                    </button>
+                </form>
+            }
             <button type="button" onclick="window.print()"
                     style="background:#304D8A; color:#fff; border:none; padding:9px 16px; border-radius:8px; cursor:pointer; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
                 <i class="fas fa-print"></i> Imprimir
