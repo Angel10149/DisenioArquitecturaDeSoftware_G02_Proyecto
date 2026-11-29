@@ -92,6 +92,14 @@
             border-top: 1px solid #F5F5F5;
             padding-top: 1rem;
         }
+        .sidebar nav .nav-section-title {
+            padding: 0.2rem 0.9rem 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #6c757d;
+        }
         .sidebar nav .nav-group {
             margin-top: 0.4rem;
             border-top: 1px solid #F0F2F5;
@@ -661,6 +669,7 @@
                 max-width: 40px;
                 transition: all 0.3s ease;
             }
+            .sidebar nav .nav-section-title,
             .sidebar nav a span,
             .sidebar nav .nav-group-toggle .nav-group-label span,
             .sidebar nav .nav-group-toggle .nav-chevron {
