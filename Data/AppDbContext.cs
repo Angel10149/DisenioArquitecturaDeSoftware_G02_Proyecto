@@ -1,5 +1,8 @@
 using AppWeb.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace AppWeb.Data
 {
@@ -263,6 +266,132 @@ namespace AppWeb.Data
                 new Rol { idRol = 5, nameRol = "Encargado de Inventario", descripcion = "Encargado de la gestión del inventario", estado = true },
                 new Rol { idRol = 6, nameRol = "Encargado de Compras", descripcion = "Encargado de la gestión de compras", estado = true }
             );
+        }
+
+        /// <summary>
+        /// Inicialización síncrona e idempotente del usuario Administrador predeterminado (UseSeeding)
+        /// Los 6 roles base son administrados exclusivamente mediante HasData() en OnModelCreating()
+        /// </summary>
+        public void InicializarDatosBase(IConfiguration configuration, ILogger? logger = null)
+        {
+            ArgumentNullException.ThrowIfNull(configuration);
+
+            var correoAdminDefault = configuration["SeedAdmin:Email"]?.Trim();
+            var passwordAdminDefault = configuration["SeedAdmin:Password"];
+
+            if (string.IsNullOrWhiteSpace(correoAdminDefault) || string.IsNullOrWhiteSpace(passwordAdminDefault))
+            {
+                logger?.LogWarning("Credenciales SeedAdmin:Email y/o SeedAdmin:Password no configuradas; se omite la creación del usuario Administrador predeterminado");
+                return;
+            }
+
+            var rolAdmin = Roles.FirstOrDefault(r => r.nameRol == "Administrador");
+            if (rolAdmin == null)
+            {
+                logger?.LogWarning("No se encontró el rol 'Administrador' en la base de datos; se omite la creación del usuario administrador inicial");
+                return;
+            }
+
+            if (Usuarios.Any(u => u.IDROL == rolAdmin.idRol))
+            {
+                return;
+            }
+
+            if (Usuarios.Any(u => u.correo == correoAdminDefault))
+            {
+                logger?.LogWarning("El correo configurado en SeedAdmin:Email ya se encuentra registrado; no se creará un usuario duplicado");
+                return;
+            }
+
+            bool transaccionPropia = Database.CurrentTransaction == null;
+            using var transaction = transaccionPropia ? Database.BeginTransaction() : null;
+            try
+            {
+                var passwordHasher = new PasswordHasher<Usuario>();
+                var adminDefault = new Usuario
+                {
+                    nombreUsuario = "Administrador",
+                    correo = correoAdminDefault,
+                    telefono = "999999999",
+                    estado = true,
+                    IDROL = rolAdmin.idRol
+                };
+                adminDefault.password = passwordHasher.HashPassword(adminDefault, passwordAdminDefault);
+
+                Usuarios.Add(adminDefault);
+                SaveChanges();
+                transaction?.Commit();
+            }
+            catch (Exception ex)
+            {
+                transaction?.Rollback();
+                logger?.LogError(ex, "Error crítico al crear el usuario Administrador predeterminado durante UseSeeding");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Inicialización asíncrona real e idempotente del usuario Administrador predeterminado (UseAsyncSeeding)
+        /// Los 6 roles base son administrados exclusivamente mediante HasData() en OnModelCreating()
+        /// </summary>
+        public async Task InicializarDatosBaseAsync(IConfiguration configuration, ILogger? logger = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(configuration);
+
+            var correoAdminDefault = configuration["SeedAdmin:Email"]?.Trim();
+            var passwordAdminDefault = configuration["SeedAdmin:Password"];
+
+            if (string.IsNullOrWhiteSpace(correoAdminDefault) || string.IsNullOrWhiteSpace(passwordAdminDefault))
+            {
+                logger?.LogWarning("Credenciales SeedAdmin:Email y/o SeedAdmin:Password no configuradas; se omite la creación del usuario Administrador predeterminado");
+                return;
+            }
+
+            var rolAdmin = await Roles.FirstOrDefaultAsync(r => r.nameRol == "Administrador", cancellationToken);
+            if (rolAdmin == null)
+            {
+                logger?.LogWarning("No se encontró el rol 'Administrador' en la base de datos; se omite la creación del usuario administrador inicial");
+                return;
+            }
+
+            if (await Usuarios.AnyAsync(u => u.IDROL == rolAdmin.idRol, cancellationToken))
+            {
+                return;
+            }
+
+            if (await Usuarios.AnyAsync(u => u.correo == correoAdminDefault, cancellationToken))
+            {
+                logger?.LogWarning("El correo configurado en SeedAdmin:Email ya se encuentra registrado; no se creará un usuario duplicado");
+                return;
+            }
+
+            bool transaccionPropia = Database.CurrentTransaction == null;
+            await using var transaction = transaccionPropia
+                ? await Database.BeginTransactionAsync(cancellationToken)
+                : null;
+            try
+            {
+                var passwordHasher = new PasswordHasher<Usuario>();
+                var adminDefault = new Usuario
+                {
+                    nombreUsuario = "Administrador",
+                    correo = correoAdminDefault,
+                    telefono = "999999999",
+                    estado = true,
+                    IDROL = rolAdmin.idRol
+                };
+                adminDefault.password = passwordHasher.HashPassword(adminDefault, passwordAdminDefault);
+
+                await Usuarios.AddAsync(adminDefault, cancellationToken);
+                await SaveChangesAsync(cancellationToken);
+                if (transaction != null) await transaction.CommitAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                if (transaction != null) await transaction.RollbackAsync(cancellationToken);
+                logger?.LogError(ex, "Error crítico al crear el usuario Administrador predeterminado durante UseAsyncSeeding");
+                throw;
+            }
         }
     }
 }

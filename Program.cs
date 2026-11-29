@@ -1,10 +1,8 @@
 using System.Threading.RateLimiting;
 using AppWeb.Data;
-using AppWeb.Models;
 using AppWeb.Repositories;
 using AppWeb.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,11 +10,14 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContext<AppDbContext>((serviceProvider, options) =>
 {
-
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("CadenaSQL"));
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    var logger = serviceProvider.GetRequiredService<ILogger<AppDbContext>>();
+    options.UseSqlServer(configuration.GetConnectionString("CadenaSQL"))
+           .UseSeeding((context, _) => ((AppDbContext)context).InicializarDatosBase(configuration, logger))
+           .UseAsyncSeeding((context, _, cancellationToken) =>
+               ((AppDbContext)context).InicializarDatosBaseAsync(configuration, logger, cancellationToken));
 });
 
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -69,68 +70,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 });
 
 var app = builder.Build();
-
-// Seed idempotente de roles base y usuario Administrador predeterminado para despliegues nuevos
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    try
-    {
-        var db = services.GetRequiredService<AppDbContext>();
-        var rolesBase = new[]
-        {
-            new Rol { nameRol = "Administrador", descripcion = "Acceso total al sistema y administración de usuarios", estado = true },
-            new Rol { nameRol = "Vendedor", descripcion = "Gestión de cotizaciones, ventas y clientes", estado = true },
-            new Rol { nameRol = "Cajero", descripcion = "Cobro de ventas y emisión de comprobantes en caja", estado = true },
-            new Rol { nameRol = "Encargado de Inventario", descripcion = "Gestión de productos, categorías, unidades de medida y stock", estado = true },
-            new Rol { nameRol = "Encargado de Compras", descripcion = "Gestión de proveedores, requerimientos, órdenes de compra e ingresos", estado = true }
-        };
-
-        bool rolesAgregados = false;
-        foreach (var rolBase in rolesBase)
-        {
-            if (!db.Roles.Any(r => r.nameRol == rolBase.nameRol))
-            {
-                db.Roles.Add(rolBase);
-                rolesAgregados = true;
-            }
-        }
-        if (rolesAgregados)
-        {
-            db.SaveChanges();
-        }
-
-        var rolAdmin = db.Roles.FirstOrDefault(r => r.nameRol == "Administrador");
-        var correoAdminDefault = app.Configuration["SeedAdmin:Email"];
-        var passwordAdminDefault = app.Configuration["SeedAdmin:Password"];
-        if (rolAdmin != null && !string.IsNullOrWhiteSpace(correoAdminDefault) && !string.IsNullOrWhiteSpace(passwordAdminDefault))
-        {
-            bool existeAdmin = db.Usuarios.Any(u =>
-                (u.estado && u.Rol != null && u.Rol.nameRol == "Administrador") ||
-                u.correo == correoAdminDefault);
-
-            if (!existeAdmin)
-            {
-                var passwordHasher = new PasswordHasher<Usuario>();
-                var adminDefault = new Usuario
-                {
-                    nombreUsuario = "Administrador",
-                    correo = correoAdminDefault.Trim(),
-                    telefono = "999999999",
-                    estado = true,
-                    IDROL = rolAdmin.idRol
-                };
-                adminDefault.password = passwordHasher.HashPassword(adminDefault, passwordAdminDefault);
-                db.Usuarios.Add(adminDefault);
-                db.SaveChanges();
-            }
-        }
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogWarning(ex, "No se pudo ejecutar el seed inicial de roles/administrador.");
-    }
-}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

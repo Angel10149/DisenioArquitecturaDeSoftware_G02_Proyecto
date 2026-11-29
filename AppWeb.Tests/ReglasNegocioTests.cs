@@ -3,9 +3,11 @@ using AppWeb.Models;
 using AppWeb.Repositories;
 using AppWeb.Services;
 using AppWeb.Validations;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 
 namespace AppWeb.Tests
 {
@@ -647,6 +649,185 @@ namespace AppWeb.Tests
             var ahoraPeru = ValidationHelper.AhoraPeru();
             var esperadoUtcMenos5 = DateTime.UtcNow.AddHours(-5);
             Assert.True(Math.Abs((esperadoUtcMenos5 - ahoraPeru).TotalMinutes) < 2);
+        }
+
+        private static (AppDbContext Context, SqliteConnection Connection) CrearBaseLimpiaSinUsuarios()
+        {
+            var connection = new SqliteConnection("DataSource=:memory:");
+            connection.Open();
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
+            var context = new AppDbContext(options);
+            context.Database.EnsureCreated();
+            return (context, connection);
+        }
+
+        private static IConfiguration CrearConfigSeed(string? email, string? password)
+        {
+            var dict = new Dictionary<string, string?>();
+            if (email != null) dict["SeedAdmin:Email"] = email;
+            if (password != null) dict["SeedAdmin:Password"] = password;
+            return new ConfigurationBuilder().AddInMemoryCollection(dict).Build();
+        }
+
+        [Fact]
+        public void InicializarDatosBase_HasDataMantieneSeisRoles_YSeedingSoloCreaAdministradorIdempotente()
+        {
+            var (context, connection) = CrearBaseLimpiaSinUsuarios();
+            using (connection)
+            using (context)
+            {
+                // HasData debe haber sembrado exactamente los 6 roles (incluyendo Socio con idRol = 2)
+                var roles = context.Roles.OrderBy(r => r.idRol).ToList();
+                Assert.Equal(6, roles.Count);
+                Assert.Equal(new[] { "Administrador", "Socio", "Vendedor", "Cajero", "Encargado de Inventario", "Encargado de Compras" }, roles.Select(r => r.nameRol).ToArray());
+
+                var config = CrearConfigSeed("admin.inicial@mkg.pe", "ClaveSegura123!");
+                context.InicializarDatosBase(config);
+
+                // Seeding NO inserta roles adicionales y crea 1 único administrador con idRol = 1
+                Assert.Equal(6, context.Roles.Count());
+                Assert.Single(context.Usuarios);
+
+                var admin = context.Usuarios.Include(u => u.Rol).Single();
+                Assert.Equal(1, admin.IDROL);
+                Assert.Equal("admin.inicial@mkg.pe", admin.correo);
+                Assert.Equal("Administrador", admin.Rol!.nameRol);
+                Assert.NotEqual("ClaveSegura123!", admin.password);
+
+                var hasher = new PasswordHasher<Usuario>();
+                Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(admin, admin.password, "ClaveSegura123!"));
+
+                // Re-ejecución idempotente
+                string hashOriginal = admin.password;
+                context.InicializarDatosBase(config);
+                context.InicializarDatosBase(config);
+
+                Assert.Equal(6, context.Roles.Count());
+                Assert.Single(context.Usuarios);
+                Assert.Equal(hashOriginal, context.Usuarios.Single().password);
+            }
+        }
+
+        [Fact]
+        public void InicializarDatosBase_SinRolAdministrador_NoInsertaRolesNiCreaUsuario()
+        {
+            var (context, connection) = CrearBaseLimpiaSinUsuarios();
+            using (connection)
+            using (context)
+            {
+                context.Roles.RemoveRange(context.Roles);
+                context.SaveChanges();
+
+                var config = CrearConfigSeed("admin.sinrol@mkg.pe", "ClaveSegura123!");
+                context.InicializarDatosBase(config);
+
+                // UseSeeding ya NO inserta roles (responsabilidad exclusiva de HasData) ni crea usuario sin rol Administrador
+                Assert.Empty(context.Roles);
+                Assert.Empty(context.Usuarios);
+            }
+        }
+
+        [Fact]
+        public void InicializarDatosBase_Escenario2Y3_ConservaRolesYNoDuplicaAdministrador()
+        {
+            var (context, connection) = CrearBaseLimpiaSinUsuarios();
+            using (connection)
+            using (context)
+            {
+                // Escenario 2: los roles de HasData ya existen con su descripción original
+                var descOriginal = context.Roles.Single(r => r.nameRol == "Administrador").descripcion;
+                int rolesIniciales = context.Roles.Count();
+
+                // Crear un administrador previo con correo distinto
+                var rolAdmin = context.Roles.Single(r => r.nameRol == "Administrador");
+                context.Usuarios.Add(new Usuario
+                {
+                    nombreUsuario = "AdminExistente",
+                    correo = "existente@mkg.pe",
+                    password = "HashExistenteInmutable",
+                    telefono = "987654321",
+                    estado = true,
+                    IDROL = rolAdmin.idRol
+                });
+                context.SaveChanges();
+
+                // Escenario 3: SeedAdmin tiene otro correo -> NO debe crear un segundo admin ni alterar el existente
+                var config = CrearConfigSeed("otro.admin@mkg.pe", "OtraClave123!");
+                context.InicializarDatosBase(config);
+
+                Assert.Equal(rolesIniciales, context.Roles.Count());
+                Assert.Equal(descOriginal, context.Roles.Single(r => r.nameRol == "Administrador").descripcion);
+                Assert.Single(context.Usuarios);
+                Assert.Equal("existente@mkg.pe", context.Usuarios.Single().correo);
+                Assert.Equal("HashExistenteInmutable", context.Usuarios.Single().password);
+            }
+        }
+
+        [Fact]
+        public void InicializarDatosBase_Escenario4Y5_BloqueaCorreoDuplicadoYOmiteSinCredenciales()
+        {
+            // Escenario 4: el correo configurado ya pertenece a un Vendedor
+            var (ctx4, conn4) = CrearBaseLimpiaSinUsuarios();
+            using (conn4)
+            using (ctx4)
+            {
+                var rolVendedor = ctx4.Roles.Single(r => r.nameRol == "Vendedor");
+                ctx4.Usuarios.Add(new Usuario
+                {
+                    nombreUsuario = "VendedorDemo",
+                    correo = "usado@mkg.pe",
+                    password = "HashVendedor",
+                    telefono = "911222333",
+                    estado = true,
+                    IDROL = rolVendedor.idRol
+                });
+                ctx4.SaveChanges();
+
+                ctx4.InicializarDatosBase(CrearConfigSeed("usado@mkg.pe", "Clave123!"));
+
+                Assert.Single(ctx4.Usuarios);
+                Assert.Equal(rolVendedor.idRol, ctx4.Usuarios.Single().IDROL);
+            }
+
+            // Escenario 5: faltan credenciales -> no crea usuario y no lanza error
+            var (ctx5, conn5) = CrearBaseLimpiaSinUsuarios();
+            using (conn5)
+            using (ctx5)
+            {
+                ctx5.InicializarDatosBase(CrearConfigSeed(null, null));
+                Assert.Empty(ctx5.Usuarios);
+            }
+        }
+
+        [Fact]
+        public async Task UseAsyncSeeding_EjecutaInicializacionAsincronaRealEIdempotente()
+        {
+            using var connection = new SqliteConnection("DataSource=:memory:");
+            await connection.OpenAsync();
+
+            var config = CrearConfigSeed("async.admin@mkg.pe", "AsyncClave123!");
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite(connection)
+                .UseSeeding((ctx, _) => ((AppDbContext)ctx).InicializarDatosBase(config))
+                .UseAsyncSeeding((ctx, _, ct) => ((AppDbContext)ctx).InicializarDatosBaseAsync(config, null, ct))
+                .Options;
+
+            await using var context = new AppDbContext(options);
+            await context.Database.EnsureCreatedAsync();
+
+            var admin = await context.Usuarios.Include(u => u.Rol).SingleAsync();
+            Assert.Equal("async.admin@mkg.pe", admin.correo);
+            Assert.Equal("Administrador", admin.Rol!.nameRol);
+            var hasher = new PasswordHasher<Usuario>();
+            Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(admin, admin.password, "AsyncClave123!"));
+
+            // Re-ejecución asíncrona idempotente (sin duplicados ni cambio de hash)
+            string hashOriginal = admin.password;
+            await context.InicializarDatosBaseAsync(config);
+            await context.InicializarDatosBaseAsync(CrearConfigSeed("otro.async@mkg.pe", "OtraClave!"));
+
+            Assert.Single(await context.Usuarios.ToListAsync());
+            Assert.Equal(hashOriginal, (await context.Usuarios.SingleAsync()).password);
         }
     }
 }
