@@ -37,7 +37,7 @@ namespace AppWeb.Tests
 
         private static Proveedor CrearProveedorValido() => new()
         {
-            ruc = "20123456789",
+            ruc = "20123456786",
             razonSocial = "Distribuidora Norte S.R.L.",
             contacto = "Ing. María López",
             telefono = "956-521-578",
@@ -48,7 +48,7 @@ namespace AppWeb.Tests
         private static ConfiguracionEmpresa CrearConfiguracionValida() => new()
         {
             razonSocial = "Ferretería Central S.A.C.",
-            ruc = "20555666777",
+            ruc = "20555666773",
             direccion = "Av. España 300",
             telefono = "+51 987654321",
             logoUrl = "/pictures/logo-empresa.webp",
@@ -91,10 +91,13 @@ namespace AppWeb.Tests
             Assert.Equal(esperado, ValidationHelper.EsDocumentoValido("DNI", dni));
         }
 
-        // 3. RUC
+        // 3. RUC (formato oficial SUNAT con dígito verificador módulo 11)
         [Theory]
-        [InlineData("20123456789", true)]
-        [InlineData("10456789012", true)]
+        [InlineData("20100047218", true)]
+        [InlineData("20123456786", true)]
+        [InlineData("10456789019", true)]
+        [InlineData("00000000000", false)]
+        [InlineData("10123456789", false)]
         [InlineData("2012345678", false)]
         [InlineData("201234567890", false)]
         [InlineData("2012345678A", false)]
@@ -250,6 +253,143 @@ namespace AppWeb.Tests
             var cfg = CrearConfiguracionValida();
             cfg.logoUrl = logoUrl;
             Assert.Equal(esperado, ValidationHelper.Validar(cfg).EsValido);
+        }
+
+        // 9. Productos y Categorías — rechazo de datos ficticios y aceptación de siglas/códigos legítimos
+        [Fact]
+        public void Producto_RechazaEntradasFicticiasYAceptaDatosComercialesValidos()
+        {
+            var invalido = new Producto
+            {
+                codigoBarras = "645654645645645645656546",
+                nombre = "FGHTFGHFTFGHTHTFHT",
+                descripcion = "FGDFGDFG",
+                idCategoria = 1,
+                idUnidadMedida = 1,
+                precioCosto = 10m,
+                precioVenta = 15m
+            };
+            var resInvalido = ValidationHelper.Validar(invalido);
+            Assert.False(resInvalido.EsValido);
+            Assert.True(resInvalido.Errores.Count >= 3);
+
+            var categoriaInvalida = new Categoria
+            {
+                nombre = "AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                descripcion = "FGDFGDFG"
+            };
+            Assert.False(ValidationHelper.Validar(categoriaInvalida).EsValido);
+
+            var valido = new Producto
+            {
+                codigoBarras = "SKU-USB-001",
+                nombre = "Cable USB LED 2m PVC",
+                descripcion = "Cable reforzado para carga rápida",
+                idCategoria = 1,
+                idUnidadMedida = 1,
+                precioCosto = 10m,
+                precioVenta = 15m
+            };
+            Assert.True(ValidationHelper.Validar(valido).EsValido);
+        }
+
+        // 10. Proveedores — rechazo de los 6 casos inválidos de auditoría
+        [Fact]
+        public void Proveedor_RechazaTodosLosCasosInvalidosDeAuditoria()
+        {
+            var invalido = new Proveedor
+            {
+                ruc = "00000000000",
+                razonSocial = "HGFGHGFHFGHFGHFGHGH",
+                contacto = "GGGG GGGGG GGGGG",
+                telefono = "000000000",
+                email = "00000@00000.00000",
+                direccion = ".-.-.-.-.-.-.-.-.-.-"
+            };
+            var res = ValidationHelper.Validar(invalido);
+            Assert.False(res.EsValido);
+            Assert.True(res.Errores.Count >= 6);
+        }
+
+        // 11. Requerimientos de compra — fechas extremas y relación cantidad sugerida vs requerida
+        [Fact]
+        public void RequerimientoCompra_RechazaFechasAntiguasYExcesosSinJustificacion()
+        {
+            var fechaAntigua1 = new RequerimientoCompra
+            {
+                idProducto = 1,
+                cantidadSugerida = 9,
+                cantidadRequerida = 9,
+                fechaRequerida = new DateOnly(532, 11, 30),
+                prioridad = "Media"
+            };
+            Assert.False(ValidationHelper.Validar(fechaAntigua1).EsValido);
+
+            var fechaAntigua2 = new RequerimientoCompra
+            {
+                idProducto = 1,
+                cantidadSugerida = 9,
+                cantidadRequerida = 9,
+                fechaRequerida = new DateOnly(1534, 11, 30),
+                prioridad = "Media"
+            };
+            Assert.False(ValidationHelper.Validar(fechaAntigua2).EsValido);
+
+            var excesoSinMotivo = new RequerimientoCompra
+            {
+                idProducto = 1,
+                cantidadSugerida = 9,
+                cantidadRequerida = 200,
+                fechaRequerida = ValidationHelper.HoyPeru().AddDays(3),
+                prioridad = "Alta",
+                motivo = ""
+            };
+            Assert.False(ValidationHelper.Validar(excesoSinMotivo).EsValido);
+
+            var excesoConMotivoValido = new RequerimientoCompra
+            {
+                idProducto = 1,
+                cantidadSugerida = 9,
+                cantidadRequerida = 200,
+                fechaRequerida = ValidationHelper.HoyPeru().AddDays(3),
+                prioridad = "Alta",
+                motivo = "Reposición especial por campaña navideña de clientes mayoristas"
+            };
+            Assert.True(ValidationHelper.Validar(excesoConMotivoValido).EsValido);
+        }
+
+        // 12. Configuración del sistema — casos inválidos y aceptación de Gmail legítimo
+        [Fact]
+        public void ConfiguracionEmpresa_RechazaInvalidosYAceptaCorreoGmailLegitimo()
+        {
+            var invalida = new ConfiguracionEmpresa
+            {
+                razonSocial = "UY1",
+                ruc = "10123456789",
+                direccion = "",
+                telefono = "",
+                moneda = "PEN",
+                igv = 18m,
+                serieBoleta = "B001",
+                serieFactura = "F001",
+                correo = "administrador@gmail.com",
+                mensajePie = "wrgyy"
+            };
+            var res = ValidationHelper.Validar(invalida);
+            Assert.False(res.EsValido);
+            Assert.True(res.Errores.Count >= 3);
+
+            var sinDireccionNiTelefono = CrearConfiguracionValida();
+            sinDireccionNiTelefono.direccion = "";
+            sinDireccionNiTelefono.telefono = "";
+            var resVacios = ValidationHelper.Validar(sinDireccionNiTelefono);
+            Assert.False(resVacios.EsValido);
+            Assert.Equal(2, resVacios.Errores.Count);
+
+            var validaConGmail = CrearConfiguracionValida();
+            validaConGmail.correo = "administrador@gmail.com";
+            validaConGmail.mensajePie = "Gracias por su preferencia";
+            Assert.True(ValidationHelper.Validar(validaConGmail).EsValido);
         }
     }
 }

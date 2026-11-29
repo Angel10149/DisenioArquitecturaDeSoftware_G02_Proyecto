@@ -9,15 +9,17 @@ namespace AppWeb.Models
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int idProducto { get; set; }
 
-        [CampoObligatorio, StringLength(50)]
-        [RegularExpression(ValidationPatterns.CodigoBarras, ErrorMessage = "El código solo puede contener letras, números o guiones")]
+        [CampoObligatorio(ErrorMessage = "El código del producto es obligatorio"), StringLength(20, MinimumLength = 3, ErrorMessage = "El código debe tener entre 3 y 20 caracteres")]
+        [CodigoProducto]
         public string codigoBarras { get; set; } = string.Empty;
 
-        [CampoObligatorio, StringLength(100)]
+        [CampoObligatorio(ErrorMessage = "El nombre del producto es obligatorio"), StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres")]
         [RegularExpression(ValidationPatterns.NombreProducto, ErrorMessage = "El nombre del producto debe incluir letras")]
+        [TextoSignificativo(MinLongitud = 2, MinLetras = 2, ErrorMessage = "Ingrese un nombre de producto descriptivo válido, sin secuencias repetitivas ni aleatorias")]
         public string nombre { get; set; } = string.Empty;
 
         [StringLength(255)]
+        [TextoSignificativo(MinLongitud = 5, MinLetras = 4, PermitirVacio = true, ErrorMessage = "Si ingresa una descripción, debe contener al menos 5 caracteres con texto legible")]
         public string? descripcion { get; set; }
 
         [Required]

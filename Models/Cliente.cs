@@ -53,10 +53,10 @@ namespace AppWeb.Models
                     "El DNI debe contener exactamente 8 dígitos numéricos",
                     new[] { nameof(numeroDocumento) });
             }
-            else if (tipoDocumento == "RUC" && !Regex.IsMatch(doc, ValidationPatterns.Ruc))
+            else if (tipoDocumento == "RUC" && !ValidationHelper.EsRucPeruanoValido(doc))
             {
                 yield return new ValidationResult(
-                    "El RUC debe contener exactamente 11 dígitos numéricos",
+                    "Ingrese un RUC peruano válido de 11 dígitos (prefijo y dígito verificador SUNAT)",
                     new[] { nameof(numeroDocumento) });
             }
             else if ((tipoDocumento == "CE" || tipoDocumento == "Pasaporte") && !Regex.IsMatch(doc, ValidationPatterns.CeOPasaporte))

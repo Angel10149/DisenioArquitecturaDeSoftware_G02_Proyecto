@@ -22,7 +22,7 @@ namespace AppWeb.Models
         [CampoObligatorio, StringLength(20), TelefonoPeruano]
         public string telefono { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(255)]
+        [CampoObligatorio(ErrorMessage = "La dirección es obligatoria"), StringLength(255), DireccionValida]
         public string direccion { get; set; } = String.Empty;
 
         [CampoObligatorio, StringLength(100), CorreoElectronico]

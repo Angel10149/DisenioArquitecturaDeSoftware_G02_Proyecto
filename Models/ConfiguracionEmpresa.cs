@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace AppWeb.Models
 {
-    public class ConfiguracionEmpresa
+    public class ConfiguracionEmpresa : IValidatableObject
     {
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int idConfiguracion { get; set; }
@@ -15,7 +15,7 @@ namespace AppWeb.Models
         [CampoObligatorio(ErrorMessage = "El RUC es obligatorio"), StringLength(11), RucPeruano]
         public string ruc { get; set; } = String.Empty;
 
-        [StringLength(200)]
+        [StringLength(200), DireccionValida]
         public string? direccion { get; set; }
 
         [StringLength(20), TelefonoPeruano]
@@ -44,8 +44,22 @@ namespace AppWeb.Models
         public string? correo { get; set; }
 
         [StringLength(250)]
+        [TextoSignificativo(MinLongitud = 5, MinLetras = 4, PermitirVacio = true, ErrorMessage = "El pie de comprobante debe contener texto legible válido (mínimo 5 caracteres)")]
         public string? mensajePie { get; set; }
 
         public DateTime fechaActualizacion { get; set; } = ValidationHelper.AhoraPeru();
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (string.IsNullOrWhiteSpace(direccion))
+            {
+                yield return new ValidationResult("La dirección es obligatoria", new[] { nameof(direccion) });
+            }
+
+            if (string.IsNullOrWhiteSpace(telefono))
+            {
+                yield return new ValidationResult("El teléfono es obligatorio", new[] { nameof(telefono) });
+            }
+        }
     }
 }

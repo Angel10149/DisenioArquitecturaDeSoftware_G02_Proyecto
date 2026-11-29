@@ -23,39 +23,39 @@
     </div>
 
     <div class="table-wrapper" style="max-width: 750px; padding: 24px;">
-        <form asp-controller="Producto" asp-action="Crear" method="post" autocomplete="off">
+        <form asp-controller="Producto" asp-action="Crear" method="post" autocomplete="off" data-live-validate="true" novalidate>
             <div asp-validation-summary="All" style="color:#DC3545; margin-bottom:15px;"></div>
 
             <div class="form-grid-1-2">
                 <div>
                     <label asp-for="codigoBarras" style="display:block; font-weight:500; margin-bottom:6px;">Código / SKU</label>
-                    <input type="text" asp-for="codigoBarras" placeholder="Ej. PROD-001"
+                    <input type="text" asp-for="codigoBarras" placeholder="Ej. PROD-001" maxlength="20" data-val-rule="codigo-producto" data-val-required-msg="El código del producto es obligatorio."
                            style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
                 </div>
                 <div>
                     <label asp-for="nombre" style="display:block; font-weight:500; margin-bottom:6px;">Nombre del Producto</label>
-                    <input type="text" asp-for="nombre" placeholder="Ej. Pastilla de freno"
+                    <input type="text" asp-for="nombre" placeholder="Ej. Pastilla de freno" maxlength="100" data-val-rule="nombre-producto" data-val-required-msg="El nombre del producto es obligatorio."
                            style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
                 </div>
             </div>
 
             <div style="margin-bottom: 14px;">
                 <label asp-for="descripcion" style="display:block; font-weight:500; margin-bottom:6px;">Descripción (Opcional)</label>
-                <textarea asp-for="descripcion" rows="2" placeholder="Detalles o compatibilidad del producto..."
+                <textarea asp-for="descripcion" rows="2" placeholder="Detalles o compatibilidad del producto..." maxlength="255" data-val-rule="texto-descriptivo" data-val-optional="true"
                           style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; font-family:inherit;"></textarea>
             </div>
 
             <div class="form-grid-2">
                 <div>
                     <label asp-for="idCategoria" style="display:block; font-weight:500; margin-bottom:6px;">Categoría</label>
-                    <select asp-for="idCategoria" asp-items="@(new SelectList(categorias, "idCategoria", "nombre"))"
+                    <select asp-for="idCategoria" asp-items="@(new SelectList(categorias, "idCategoria", "nombre"))" data-val-rule="select-positivo" data-val-required-msg="Debe seleccionar una categoría válida."
                             style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; background:#fff;">
                         <option value="0">Seleccione una categoría...</option>
                     </select>
                 </div>
                 <div>
                     <label asp-for="idUnidadMedida" style="display:block; font-weight:500; margin-bottom:6px;">Unidad de Medida</label>
-                    <select asp-for="idUnidadMedida" asp-items="@(new SelectList(unidades, "idUnidadMedida", "nombre"))"
+                    <select asp-for="idUnidadMedida" asp-items="@(new SelectList(unidades, "idUnidadMedida", "nombre"))" data-val-rule="select-positivo" data-val-required-msg="Debe seleccionar una unidad de medida válida."
                             style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; background:#fff;">
                         <option value="0">Seleccione una unidad...</option>
                     </select>

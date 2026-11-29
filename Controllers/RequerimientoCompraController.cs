@@ -99,6 +99,18 @@ namespace AppWeb.Controllers
                     requerimiento.cantidadSugerida = Math.Max(1, (producto.stockMinimo * 2) - producto.stockActual);
                 }
 
+                if (requerimiento.cantidadRequerida > requerimiento.cantidadSugerida * 5)
+                {
+                    bool motivoValido = !string.IsNullOrWhiteSpace(requerimiento.motivo)
+                        && ValidationHelper.EsTextoSignificativo(requerimiento.motivo, minLongitud: 10, minLetras: 6);
+                    if (!motivoValido)
+                    {
+                        ModelState.AddModelError(nameof(requerimiento.cantidadRequerida),
+                            $"La cantidad requerida ({requerimiento.cantidadRequerida}) supera ampliamente la sugerida ({requerimiento.cantidadSugerida}). Ingrese un motivo justificativo válido (mínimo 10 caracteres).");
+                        return View(requerimiento);
+                    }
+                }
+
                 requerimiento.idUsuario = idUsuario;
                 requerimiento.estado = "Pendiente";
                 requerimiento.fechaCreacion = ValidationHelper.AhoraPeru();

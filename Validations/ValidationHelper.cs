@@ -12,11 +12,19 @@ namespace AppWeb.Validations
     }
 
     /// <summary>
-    /// Utilidad estática para ejecutar validaciones de DataAnnotations y IValidatableObject
-    /// desde la capa de servicios o desde pruebas automatizadas
+    /// Utilidad estática centralizada para validaciones de negocio, formato, calidad de datos y zona horaria Perú
     /// </summary>
     public static class ValidationHelper
     {
+        private static readonly int[] PesosRucSunat = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+        private static readonly string[] PrefijosRucValidos = ["10", "15", "16", "17", "20"];
+        private static readonly Regex RegexRepeticion4 = new(@"(.)\1{3,}", RegexOptions.Compiled);
+        private static readonly Regex RegexRepeticion5 = new(@"(.)\1{4,}", RegexOptions.Compiled);
+        private static readonly Regex RegexPalabrasAlfa = new(@"[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+", RegexOptions.Compiled);
+        private static readonly Regex RegexConsonantes5 = new(@"[^aeiouáéíóúüAEIOUÁÉÍÓÚÜ]{5,}", RegexOptions.Compiled);
+        private static readonly Regex RegexVocal = new(@"[aeiouáéíóúüAEIOUÁÉÍÓÚÜ]", RegexOptions.Compiled);
+        private static readonly Regex RegexCorreoEstricto = new(@"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,10}$", RegexOptions.Compiled);
+
         /// <summary>
         /// Valida todas las propiedades y reglas IValidatableObject de la instancia indicada
         /// </summary>
@@ -56,15 +64,160 @@ namespace AppWeb.Validations
             }
         }
 
-        /// <summary>
-        /// Retorna la fecha y hora actual del servidor en zona horaria de Perú (UTC-5).
-        /// </summary>
         public static DateTime AhoraPeru() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ZonaHorariaPeru);
 
-        /// <summary>
-        /// Retorna la fecha actual del servidor en zona horaria de Perú (UTC-5).
-        /// </summary>
         public static DateOnly HoyPeru() => DateOnly.FromDateTime(AhoraPeru());
+
+        /// <summary>
+        /// Valida un RUC peruano conforme a las reglas oficiales de SUNAT (11 dígitos, prefijo válido y dígito verificador módulo 11).
+        /// </summary>
+        public static bool EsRucPeruanoValido(string? ruc)
+        {
+            if (string.IsNullOrWhiteSpace(ruc)) return false;
+            var valor = ruc.Trim();
+            if (!Regex.IsMatch(valor, ValidationPatterns.Ruc)) return false;
+
+            var prefijo = valor[..2];
+            if (!PrefijosRucValidos.Contains(prefijo)) return false;
+
+            // Rechaza secuencias de un solo dígito repetido (ej. 00000000000)
+            if (valor.Distinct().Count() <= 1) return false;
+
+            int suma = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                suma += (valor[i] - '0') * PesosRucSunat[i];
+            }
+
+            int resto = suma % 11;
+            int complemento = 11 - resto;
+            int digitoEsperado = complemento switch
+            {
+                10 => 0,
+                11 => 1,
+                _ => complemento
+            };
+
+            return (valor[10] - '0') == digitoEsperado;
+        }
+
+        /// <summary>
+        /// Valida un teléfono peruano/internacional (7 a 15 dígitos) rechazando secuencias de dígitos repetidos (ej. 000000000).
+        /// </summary>
+        public static bool EsTelefonoValido(string? telefono)
+        {
+            if (string.IsNullOrWhiteSpace(telefono)) return false;
+            var valor = telefono.Trim();
+            if (!Regex.IsMatch(valor, ValidationPatterns.Telefono)) return false;
+
+            var digitos = new string(valor.Where(char.IsDigit).ToArray());
+            if (digitos.Length < 7 || digitos.Length > 15) return false;
+            if (digitos.Distinct().Count() <= 1) return false;
+
+            var local = digitos.StartsWith("51") && digitos.Length >= 9 ? digitos[2..] : digitos;
+            if (local.Length >= 7 && local.Distinct().Count() <= 1) return false;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Valida formato de correo electrónico y rechaza direcciones/dominios claramente ficticios (ej. 00000@00000.00000)
+        /// sin bloquear dominios legítimos como gmail.com, outlook.com, empresas locales, etc.
+        /// </summary>
+        public static bool EsCorreoValido(string? correo)
+        {
+            if (string.IsNullOrWhiteSpace(correo)) return false;
+            var valor = correo.Trim();
+            if (!RegexCorreoEstricto.IsMatch(valor)) return false;
+
+            var partes = valor.Split('@');
+            if (partes.Length != 2) return false;
+
+            var local = partes[0];
+            var dominio = partes[1];
+
+            if (local.Length < 2 || local.StartsWith('.') || local.EndsWith('.') || local.Contains(".."))
+                return false;
+
+            // Rechaza parte local compuesta solo por el mismo carácter repetido 4+ veces (ej. 00000@...)
+            var localAlnum = new string(local.Where(char.IsLetterOrDigit).ToArray());
+            if (localAlnum.Length == 0 || (localAlnum.Length >= 4 && localAlnum.Distinct().Count() <= 1))
+                return false;
+
+            if (dominio.StartsWith('.') || dominio.EndsWith('.') || dominio.Contains(".."))
+                return false;
+
+            var etiquetas = dominio.Split('.');
+            if (etiquetas.Length < 2) return false;
+
+            var dominioPrincipal = etiquetas[0];
+            // El dominio principal debe incluir al menos una letra (rechaza 00000.com o 00000.00000)
+            if (string.IsNullOrWhiteSpace(dominioPrincipal) || !dominioPrincipal.Any(char.IsLetter))
+                return false;
+
+            if (dominioPrincipal.Length >= 4 && dominioPrincipal.Distinct().Count() <= 1)
+                return false;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Valida que un texto tenga contenido real y descriptivo: rechaza cadenas repetitivas (AAAA...),
+        /// secuencias de solo signos (.-.-.-) y tecleos aleatorios sin vocales (FGHTFGHFT..., wrgyy),
+        /// preservando siglas comerciales legítimas de 2 a 4 letras (USB, LED, S.A.C., MKG, PVC, etc.).
+        /// </summary>
+        public static bool EsTextoSignificativo(string? texto, int minLongitud = 2, int minLetras = 2)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) return false;
+            var valor = texto.Trim();
+            if (valor.Length < minLongitud) return false;
+
+            var soloLetras = new string(valor.Where(char.IsLetter).ToArray());
+            if (soloLetras.Length < minLetras) return false;
+
+            // Rechaza cualquier carácter repetido 4 o más veces seguidas (ej. AAAA, GGGG, ----)
+            if (RegexRepeticion4.IsMatch(valor)) return false;
+
+            // Rechaza textos con 4+ letras formados por una única letra (ej. "GGGG GGGGG GGGGG")
+            if (soloLetras.Length >= 4 && soloLetras.ToLowerInvariant().Distinct().Count() < 2)
+                return false;
+
+            // Evalúa cada palabra alfabética de 5 o más letras para detectar cadenas aleatorias evidentes
+            foreach (Match m in RegexPalabrasAlfa.Matches(valor))
+            {
+                var palabra = m.Value;
+                if (palabra.Length >= 5)
+                {
+                    if (!RegexVocal.IsMatch(palabra)) return false;
+                    if (RegexConsonantes5.IsMatch(palabra)) return false;
+                }
+
+                if (palabra.Length >= 8 && palabra.ToLowerInvariant().Distinct().Count() <= 3)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Valida un código / SKU de producto (3 a 20 caracteres alfanuméricos, guiones o guion bajo),
+        /// evitando secuencias excesivas o artificiales sin sentido (ej. 645654645645645645656546).
+        /// </summary>
+        public static bool EsCodigoProductoValido(string? codigo)
+        {
+            if (string.IsNullOrWhiteSpace(codigo)) return false;
+            var valor = codigo.Trim();
+            if (valor.Length < 3 || valor.Length > 20) return false;
+            if (!Regex.IsMatch(valor, ValidationPatterns.CodigoBarras)) return false;
+            if (RegexRepeticion5.IsMatch(valor)) return false;
+
+            var alnum = new string(valor.Where(char.IsLetterOrDigit).ToArray());
+            if (alnum.Length < 2) return false;
+            if (alnum.Length >= 8 && alnum.ToUpperInvariant().Distinct().Count() <= 3)
+                return false;
+
+            return true;
+        }
 
         /// <summary>
         /// Valida un documento de identidad peruano según su tipo (DNI, RUC, CE, Pasaporte)
@@ -77,8 +230,8 @@ namespace AppWeb.Validations
             var doc = numeroDocumento.Trim();
             return tipoDocumento.Trim() switch
             {
-                "DNI" => Regex.IsMatch(doc, ValidationPatterns.Dni),
-                "RUC" => Regex.IsMatch(doc, ValidationPatterns.Ruc),
+                "DNI" => Regex.IsMatch(doc, ValidationPatterns.Dni) && doc.Distinct().Count() > 1,
+                "RUC" => EsRucPeruanoValido(doc),
                 "CE" or "Pasaporte" => Regex.IsMatch(doc, ValidationPatterns.CeOPasaporte),
                 _ => false
             };

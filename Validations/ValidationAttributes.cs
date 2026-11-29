@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 
 namespace AppWeb.Validations
 {
@@ -15,84 +16,184 @@ namespace AppWeb.Validations
     }
 
     /// <summary>
-    /// Valida un DNI peruano de exactamente 8 dígitos numéricos
+    /// Valida un DNI peruano de exactamente 8 dígitos numéricos (rechaza todos iguales como 00000000)
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
-    public sealed class DniPeruanoAttribute : RegularExpressionAttribute
+    public sealed class DniPeruanoAttribute : ValidationAttribute
     {
-        public DniPeruanoAttribute() : base(ValidationPatterns.Dni)
+        public DniPeruanoAttribute()
         {
-            ErrorMessage = "El DNI debe contener exactamente 8 dígitos numéricos";
+            ErrorMessage = "El DNI debe contener exactamente 8 dígitos numéricos válidos";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            var doc = texto.Trim();
+            return Regex.IsMatch(doc, ValidationPatterns.Dni) && doc.Distinct().Count() > 1;
         }
     }
 
     /// <summary>
-    /// Valida un RUC peruano de exactamente 11 dígitos numéricos
+    /// Valida un RUC peruano conforme a SUNAT: 11 dígitos, prefijo válido (10, 15, 16, 17, 20) y dígito verificador módulo 11
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
-    public sealed class RucPeruanoAttribute : RegularExpressionAttribute
+    public sealed class RucPeruanoAttribute : ValidationAttribute
     {
-        public RucPeruanoAttribute() : base(ValidationPatterns.Ruc)
+        public RucPeruanoAttribute()
         {
-            ErrorMessage = "El RUC debe contener exactamente 11 dígitos";
+            ErrorMessage = "Ingrese un RUC peruano válido de 11 dígitos (prefijo y dígito verificador SUNAT)";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            return ValidationHelper.EsRucPeruanoValido(texto);
         }
     }
 
     /// <summary>
-    /// Valida un número de teléfono entre 7 y 15 dígitos (permite '+', espacios y guiones)
+    /// Valida un número de teléfono entre 7 y 15 dígitos (permite '+', espacios y guiones) y rechaza dígitos repetidos (ej. 000000000)
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
-    public sealed class TelefonoPeruanoAttribute : RegularExpressionAttribute
+    public sealed class TelefonoPeruanoAttribute : ValidationAttribute
     {
-        public TelefonoPeruanoAttribute() : base(ValidationPatterns.Telefono)
+        public TelefonoPeruanoAttribute()
         {
-            ErrorMessage = "Ingrese un teléfono válido (7 a 15 dígitos, ej. +51 956521578)";
+            ErrorMessage = "Ingrese un teléfono válido (7 a 15 dígitos reales, ej. +51 956521578)";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            return ValidationHelper.EsTelefonoValido(texto);
         }
     }
 
     /// <summary>
-    /// Valida el formato de un correo electrónico (permite nulo o vacío cuando el campo es opcional)
+    /// Valida el formato de un correo electrónico y rechaza direcciones/dominios claramente ficticios
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
     public sealed class CorreoElectronicoAttribute : ValidationAttribute
     {
-        private static readonly EmailAddressAttribute _emailValidator = new();
-
         public CorreoElectronicoAttribute()
         {
-            ErrorMessage = "El formato del correo electrónico no es válido";
+            ErrorMessage = "Ingrese un correo electrónico válido (ej. usuario@empresa.com)";
         }
 
         public override bool IsValid(object? value)
         {
             if (value == null) return true;
             if (value is string texto && string.IsNullOrWhiteSpace(texto)) return true;
-            return _emailValidator.IsValid(value);
+            return value is string correo && ValidationHelper.EsCorreoValido(correo);
         }
     }
 
     /// <summary>
-    /// Valida textos de solo letras y espacios (opcionalmente permite puntos)
+    /// Valida textos de solo letras y espacios (opcionalmente permite puntos) y rechaza cadenas repetitivas o sin sentido
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
-    public sealed class SoloLetrasAttribute : RegularExpressionAttribute
+    public sealed class SoloLetrasAttribute : ValidationAttribute
     {
+        private readonly string _patron;
+
         public SoloLetrasAttribute(bool permitirPunto = false)
-            : base(permitirPunto ? ValidationPatterns.SoloLetrasConPunto : ValidationPatterns.SoloLetras)
         {
-            ErrorMessage = "Solo se permiten letras y espacios";
+            _patron = permitirPunto ? ValidationPatterns.SoloLetrasConPunto : ValidationPatterns.SoloLetras;
+            ErrorMessage = "Ingrese un nombre válido (solo letras y espacios, sin repeticiones artificiales)";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            var valor = texto.Trim();
+            return Regex.IsMatch(valor, _patron) && ValidationHelper.EsTextoSignificativo(valor, minLongitud: 3, minLetras: 3);
         }
     }
 
     /// <summary>
-    /// Valida una razón social exigiendo al menos una letra.
+    /// Valida una razón social real (mínimo 4 caracteres, al menos 3 letras y sin cadenas aleatorias o repetitivas)
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
-    public sealed class RazonSocialAttribute : RegularExpressionAttribute
+    public sealed class RazonSocialAttribute : ValidationAttribute
     {
-        public RazonSocialAttribute() : base(ValidationPatterns.RazonSocial)
+        public RazonSocialAttribute()
         {
-            ErrorMessage = "La razón social debe contener letras";
+            ErrorMessage = "Ingrese una razón social válida (mínimo 4 caracteres, con letras reales y sin secuencias aleatorias)";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            var valor = texto.Trim();
+            return Regex.IsMatch(valor, ValidationPatterns.RazonSocial)
+                && ValidationHelper.EsTextoSignificativo(valor, minLongitud: 4, minLetras: 3);
+        }
+    }
+
+    /// <summary>
+    /// Valida que un texto descriptivo tenga sentido (sin caracteres repetidos ni tecleos aleatorios sin vocales)
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
+    public sealed class TextoSignificativoAttribute : ValidationAttribute
+    {
+        public int MinLongitud { get; set; } = 2;
+        public int MinLetras { get; set; } = 2;
+        public bool PermitirVacio { get; set; } = true;
+
+        public TextoSignificativoAttribute()
+        {
+            ErrorMessage = "El campo {0} debe contener texto descriptivo válido, sin secuencias repetitivas ni aleatorias";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return PermitirVacio;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return PermitirVacio;
+            return ValidationHelper.EsTextoSignificativo(texto, MinLongitud, MinLetras);
+        }
+    }
+
+    /// <summary>
+    /// Valida una dirección real (mínimo 5 caracteres, al menos 3 letras, rechaza cadenas de solo signos como .-.-.-)
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
+    public sealed class DireccionValidaAttribute : ValidationAttribute
+    {
+        public DireccionValidaAttribute()
+        {
+            ErrorMessage = "Ingrese una dirección válida (mínimo 5 caracteres y al menos 3 letras, ej. Av. Principal 123)";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            return ValidationHelper.EsTextoSignificativo(texto, minLongitud: 5, minLetras: 3);
+        }
+    }
+
+    /// <summary>
+    /// Valida un código / SKU de producto (3 a 20 caracteres alfanuméricos, guiones o guion bajo, sin secuencias artificiales)
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
+    public sealed class CodigoProductoAttribute : ValidationAttribute
+    {
+        public CodigoProductoAttribute()
+        {
+            ErrorMessage = "Ingrese un código/SKU válido (3 a 20 caracteres alfanuméricos o guiones, sin secuencias repetitivas)";
+        }
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            return ValidationHelper.EsCodigoProductoValido(texto);
         }
     }
 
@@ -163,7 +264,7 @@ namespace AppWeb.Validations
     }
 
     /// <summary>
-    /// Valida fechas (DateTime o DateOnly): impide fechas pasadas/futuras o fuera de un rango de años
+    /// Valida fechas (DateTime o DateOnly): impide fechas pasadas/futuras, fuera de años razonables o fuera del horizonte máximo permitido
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
     public sealed class FechaRangoAttribute : ValidationAttribute
@@ -172,6 +273,7 @@ namespace AppWeb.Validations
         public bool NoFutura { get; set; }
         public int AnioMinimo { get; set; } = 2000;
         public int AnioMaximo { get; set; } = 2100;
+        public int DiasMaximosFuturo { get; set; } = 0;
 
         public FechaRangoAttribute()
         {
@@ -204,7 +306,7 @@ namespace AppWeb.Validations
                     ErrorMessage ?? $"La fecha debe estar entre los años {AnioMinimo} y {AnioMaximo}");
             }
 
-            var hoy = DateOnly.FromDateTime(DateTime.Today);
+            var hoy = ValidationHelper.HoyPeru();
             if (NoPasada && fecha < hoy)
             {
                 return new ValidationResult(
@@ -215,6 +317,12 @@ namespace AppWeb.Validations
             {
                 return new ValidationResult(
                     ErrorMessage ?? "La fecha no puede ser posterior a hoy");
+            }
+
+            if (DiasMaximosFuturo > 0 && fecha > hoy.AddDays(DiasMaximosFuturo))
+            {
+                return new ValidationResult(
+                    ErrorMessage ?? $"La fecha no puede exceder los próximos {DiasMaximosFuturo} días");
             }
 
             return ValidationResult.Success;

@@ -4,7 +4,7 @@ using AppWeb.Validations;
 
 namespace AppWeb.Models
 {
-    public class RequerimientoCompra
+    public class RequerimientoCompra : IValidatableObject
     {
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int idRequerimiento { get; set; }
@@ -17,7 +17,8 @@ namespace AppWeb.Models
         [NumeroPositivo(ErrorMessage = "La cantidad requerida debe ser mayor a 0")]
         public int cantidadRequerida { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "La fecha requerida es obligatoria")]
+        [FechaRango(NoPasada = true, DiasMaximosFuturo = 365, AnioMinimo = 2024, ErrorMessage = "La fecha requerida debe estar entre hoy y los próximos 365 días")]
         public DateOnly fechaRequerida { get; set; }
 
         [CampoObligatorio, StringLength(20)]
@@ -28,6 +29,7 @@ namespace AppWeb.Models
         public string estado { get; set; } = "Pendiente";
 
         [StringLength(255)]
+        [TextoSignificativo(MinLongitud = 5, MinLetras = 4, PermitirVacio = true, ErrorMessage = "Si ingresa un motivo, debe ser texto descriptivo válido")]
         public string? motivo { get; set; }
 
         [Required]
@@ -44,5 +46,20 @@ namespace AppWeb.Models
 
         //Relaciones 1 : M con OrdenCompra
         public ICollection<OrdenCompra> OrdenesCompra { get; set; } = new List<OrdenCompra>();
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (cantidadSugerida > 0 && cantidadRequerida > cantidadSugerida * 5)
+            {
+                bool motivoValido = !string.IsNullOrWhiteSpace(motivo)
+                    && ValidationHelper.EsTextoSignificativo(motivo, minLongitud: 10, minLetras: 6);
+                if (!motivoValido)
+                {
+                    yield return new ValidationResult(
+                        $"La cantidad requerida ({cantidadRequerida}) supera ampliamente la sugerida ({cantidadSugerida}). Ingrese un motivo justificativo válido (mínimo 10 caracteres).",
+                        new[] { nameof(cantidadRequerida), nameof(motivo) });
+                }
+            }
+        }
     }
 }

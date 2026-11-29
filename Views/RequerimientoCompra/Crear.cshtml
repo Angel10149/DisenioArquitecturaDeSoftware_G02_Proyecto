@@ -22,12 +22,12 @@
     </div>
 
     <div class="table-wrapper" style="max-width: 700px; padding: 24px;">
-        <form asp-controller="RequerimientoCompra" asp-action="Crear" method="post" autocomplete="off">
+        <form asp-controller="RequerimientoCompra" asp-action="Crear" method="post" autocomplete="off" data-live-validate="true" novalidate>
             <div asp-validation-summary="All" style="color:#DC3545; margin-bottom:15px;"></div>
 
             <div style="margin-bottom: 14px;">
                 <label asp-for="idProducto" style="display:block; font-weight:500; margin-bottom:6px;">Producto</label>
-                <select asp-for="idProducto"
+                <select asp-for="idProducto" data-val-rule="select-positivo" data-val-required-msg="Debe seleccionar un producto válido."
                         style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; background:#fff;">
                     <option value="0">Seleccione un producto...</option>
                     @foreach (var p in productos)
@@ -45,7 +45,7 @@
                 </div>
                 <div>
                     <label asp-for="cantidadRequerida" style="display:block; font-weight:500; margin-bottom:6px;">Cantidad Requerida</label>
-                    <input type="number" asp-for="cantidadRequerida" min="1"
+                    <input type="number" asp-for="cantidadRequerida" min="1" data-val-rule="cantidad-positiva" data-val-required-msg="La cantidad requerida es obligatoria."
                            style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
                 </div>
             </div>
@@ -53,7 +53,7 @@
             <div class="form-grid-2">
                 <div>
                     <label asp-for="fechaRequerida" style="display:block; font-weight:500; margin-bottom:6px;">Fecha Requerida</label>
-                    <input type="date" asp-for="fechaRequerida"
+                    <input type="date" asp-for="fechaRequerida" data-val-rule="fecha-requerimiento" data-val-required-msg="La fecha requerida es obligatoria."
                            style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
                 </div>
                 <div>
@@ -68,8 +68,8 @@
             </div>
 
             <div style="margin-bottom: 20px;">
-                <label asp-for="motivo" style="display:block; font-weight:500; margin-bottom:6px;">Motivo / Observación (Opcional)</label>
-                <textarea asp-for="motivo" rows="3" placeholder="Ej. Reposición por stock bajo..."
+                <label asp-for="motivo" style="display:block; font-weight:500; margin-bottom:6px;">Motivo / Observación (Obligatorio si supera ampliamente la cantidad sugerida)</label>
+                <textarea asp-for="motivo" rows="3" placeholder="Ej. Reposición por stock bajo..." maxlength="255" data-val-rule="texto-descriptivo" data-val-optional="true"
                           style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; font-family:inherit;"></textarea>
             </div>
 

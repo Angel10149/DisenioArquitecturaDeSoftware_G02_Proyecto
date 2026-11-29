@@ -300,3 +300,229 @@
         initAccessibility();
     }
 })();
+
+// ===== MÓDULO CENTRALIZADO DE VALIDACIÓN FRONTEND EN VIVO =====
+(function () {
+    "use strict";
+
+    if (window.__mkgFormValidationInitialized) return;
+    window.__mkgFormValidationInitialized = true;
+
+    const PESOS_RUC = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+    const PREFIJOS_RUC = ["10", "15", "16", "17", "20"];
+
+    function esRucPeruanoValido(ruc) {
+        const v = (ruc || "").trim();
+        if (!/^[0-9]{11}$/.test(v)) return false;
+        if (!PREFIJOS_RUC.includes(v.slice(0, 2))) return false;
+        if (new Set(v).size <= 1) return false;
+        let suma = 0;
+        for (let i = 0; i < 10; i++) suma += parseInt(v[i], 10) * PESOS_RUC[i];
+        const comp = 11 - (suma % 11);
+        const digito = comp === 10 ? 0 : (comp === 11 ? 1 : comp);
+        return parseInt(v[10], 10) === digito;
+    }
+
+    function esTelefonoValido(tel) {
+        const v = (tel || "").trim();
+        if (!/^\+?(?=(?:[^\d]*\d){7,15}[^\d]*$)[0-9\-\s]+$/.test(v)) return false;
+        const dig = v.replace(/\D/g, "");
+        if (dig.length < 7 || dig.length > 15) return false;
+        if (new Set(dig).size <= 1) return false;
+        const local = dig.startsWith("51") && dig.length >= 9 ? dig.slice(2) : dig;
+        if (local.length >= 7 && new Set(local).size <= 1) return false;
+        return true;
+    }
+
+    function esCorreoValido(correo) {
+        const v = (correo || "").trim();
+        if (!/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,10}$/.test(v)) return false;
+        const [local, dom] = v.split("@");
+        if (!local || !dom || local.length < 2 || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return false;
+        const localAlnum = local.replace(/[^A-Za-z0-9]/g, "");
+        if (localAlnum.length === 0 || (localAlnum.length >= 4 && new Set(localAlnum.toLowerCase()).size <= 1)) return false;
+        if (dom.startsWith(".") || dom.endsWith(".") || dom.includes("..")) return false;
+        const domPrincipal = dom.split(".")[0];
+        if (!domPrincipal || !/[A-Za-z]/.test(domPrincipal)) return false;
+        if (domPrincipal.length >= 4 && new Set(domPrincipal.toLowerCase()).size <= 1) return false;
+        return true;
+    }
+
+    function esTextoSignificativo(texto, minLen, minLetras) {
+        const v = (texto || "").trim();
+        if (v.length < minLen) return false;
+        const letras = (v.match(/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/g) || []).join("");
+        if (letras.length < minLetras) return false;
+        if (/(.)\1{3,}/.test(v)) return false;
+        if (letras.length >= 4 && new Set(letras.toLowerCase()).size < 2) return false;
+        const palabras = v.match(/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+/g) || [];
+        for (const p of palabras) {
+            if (p.length >= 5) {
+                if (!/[aeiouáéíóúüAEIOUÁÉÍÓÚÜ]/.test(p)) return false;
+                if (/[^aeiouáéíóúüAEIOUÁÉÍÓÚÜ]{5,}/.test(p)) return false;
+            }
+            if (p.length >= 8 && new Set(p.toLowerCase()).size <= 3) return false;
+        }
+        return true;
+    }
+
+    function esCodigoProductoValido(cod) {
+        const v = (cod || "").trim();
+        if (v.length < 3 || v.length > 20) return false;
+        if (!/^[A-Za-z0-9\-_]+$/.test(v)) return false;
+        if (/(.)\1{4,}/.test(v)) return false;
+        const alnum = v.replace(/[^A-Za-z0-9]/g, "");
+        if (alnum.length < 2) return false;
+        if (alnum.length >= 8 && new Set(alnum.toUpperCase()).size <= 3) return false;
+        return true;
+    }
+
+    function validarCampo(input, form) {
+        const rule = input.dataset.valRule;
+        if (!rule) return "";
+        const val = (input.value || "").trim();
+        const opcional = input.dataset.valOptional === "true";
+
+        if (!val) {
+            return opcional ? "" : (input.dataset.valRequiredMsg || "Este campo es obligatorio.");
+        }
+
+        switch (rule) {
+            case "codigo-producto":
+                return esCodigoProductoValido(val) ? "" : "Ingrese un código/SKU válido (3 a 20 caracteres alfanuméricos o guiones, sin secuencias repetitivas).";
+            case "nombre-producto":
+                return esTextoSignificativo(val, 2, 2) ? "" : "Ingrese un nombre de producto descriptivo válido, sin secuencias repetitivas ni aleatorias.";
+            case "nombre-categoria":
+                return /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s\-]+$/.test(val) && esTextoSignificativo(val, 3, 3) ? "" : "Ingrese un nombre de categoría válido (mín. 3 letras, sin secuencias repetitivas ni aleatorias).";
+            case "texto-descriptivo":
+                return esTextoSignificativo(val, 5, 4) ? "" : "Debe contener al menos 5 caracteres con texto legible válido.";
+            case "razon-social":
+                return /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s.\-&]+$/.test(val) && esTextoSignificativo(val, 4, 3) ? "" : "Ingrese una razón social válida (mín. 4 caracteres, con letras reales y sin secuencias aleatorias).";
+            case "contacto":
+                return /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s.]+$/.test(val) && esTextoSignificativo(val, 3, 3) ? "" : "Ingrese un nombre de contacto válido (solo letras y espacios, sin repeticiones).";
+            case "ruc":
+                return esRucPeruanoValido(val) ? "" : "Ingrese un RUC peruano válido de 11 dígitos (prefijo y dígito verificador SUNAT).";
+            case "telefono":
+                return esTelefonoValido(val) ? "" : "Ingrese un teléfono válido (7 a 15 dígitos reales, sin dígitos repetidos).";
+            case "correo":
+                return esCorreoValido(val) ? "" : "Ingrese un correo electrónico válido (ej. usuario@empresa.com).";
+            case "direccion":
+                return esTextoSignificativo(val, 5, 3) ? "" : "Ingrese una dirección válida (mín. 5 caracteres y al menos 3 letras).";
+            case "select-positivo":
+                return parseInt(val, 10) > 0 ? "" : (input.dataset.valRequiredMsg || "Seleccione una opción válida.");
+            case "cantidad-positiva": {
+                const n = parseInt(val, 10);
+                if (isNaN(n) || n <= 0) return "La cantidad debe ser mayor a 0.";
+                const sugEl = form.querySelector('[name="cantidadSugerida"]');
+                const motEl = form.querySelector('[name="motivo"]');
+                if (input.name === "cantidadRequerida" && sugEl) {
+                    const sug = parseInt(sugEl.value || "0", 10);
+                    if (sug > 0 && n > sug * 5) {
+                        const motVal = motEl ? motEl.value.trim() : "";
+                        if (!esTextoSignificativo(motVal, 10, 6)) {
+                            return `La cantidad requerida (${n}) supera ampliamente la sugerida (${sug}). Ingrese un motivo justificativo válido (mín. 10 caracteres).`;
+                        }
+                    }
+                }
+                return "";
+            }
+            case "fecha-requerimiento": {
+                const partes = val.split("-");
+                if (partes.length !== 3) return "Ingrese una fecha válida.";
+                const anio = parseInt(partes[0], 10);
+                if (isNaN(anio) || anio < 2024 || anio > 2100) return "La fecha requerida debe estar entre hoy y los próximos 365 días.";
+                const fecha = new Date(anio, parseInt(partes[1], 10) - 1, parseInt(partes[2], 10));
+                const hoy = new Date();
+                hoy.setHours(0, 0, 0, 0);
+                const max = new Date(hoy);
+                max.setDate(max.getDate() + 365);
+                if (fecha < hoy || fecha > max) return "La fecha requerida debe estar entre hoy y los próximos 365 días.";
+                return "";
+            }
+            case "serie-boleta":
+                return /^B[0-9]{3}$/.test(val) ? "" : "La serie de boleta debe tener formato B001.";
+            case "serie-factura":
+                return /^F[0-9]{3}$/.test(val) ? "" : "La serie de factura debe tener formato F001.";
+            case "igv": {
+                const n = parseFloat(val);
+                return (!isNaN(n) && n >= 0 && n <= 30) ? "" : "El IGV debe estar entre 0% y 30%.";
+            }
+            default:
+                return "";
+        }
+    }
+
+    function mostrarErrorCampo(input, mensaje) {
+        let msgEl = input.parentElement ? input.parentElement.querySelector(".field-validation-msg") : null;
+        if (!msgEl) {
+            msgEl = document.createElement("span");
+            msgEl.className = "field-validation-msg";
+            msgEl.setAttribute("role", "alert");
+            input.insertAdjacentElement("afterend", msgEl);
+        }
+        if (mensaje) {
+            input.classList.add("input-invalid");
+            input.classList.remove("input-valid");
+            input.setAttribute("aria-invalid", "true");
+            msgEl.textContent = mensaje;
+            msgEl.style.display = "block";
+        } else {
+            input.classList.remove("input-invalid");
+            if (input.value.trim() !== "") input.classList.add("input-valid");
+            else input.classList.remove("input-valid");
+            input.removeAttribute("aria-invalid");
+            msgEl.textContent = "";
+            msgEl.style.display = "none";
+        }
+    }
+
+    function initFormValidations() {
+        document.querySelectorAll('form[data-live-validate="true"]').forEach(form => {
+            const fields = Array.from(form.querySelectorAll("[data-val-rule]"));
+            const submitBtn = form.querySelector('button[type="submit"]');
+
+            function actualizarEstadoBoton() {
+                if (!submitBtn) return;
+                const hayErrorVisible = fields.some(f => f.classList.contains("input-invalid"));
+                submitBtn.disabled = hayErrorVisible;
+            }
+
+            fields.forEach(field => {
+                const evt = field.tagName === "SELECT" ? "change" : "input";
+                const validarEste = () => {
+                    const msg = validarCampo(field, form);
+                    mostrarErrorCampo(field, msg);
+                    if (field.name === "cantidadSugerida" || field.name === "motivo") {
+                        const reqEl = form.querySelector('[name="cantidadRequerida"]');
+                        if (reqEl && reqEl.value.trim() !== "") {
+                            mostrarErrorCampo(reqEl, validarCampo(reqEl, form));
+                        }
+                    }
+                    actualizarEstadoBoton();
+                };
+                field.addEventListener(evt, validarEste);
+                field.addEventListener("blur", validarEste);
+            });
+
+            form.addEventListener("submit", function (e) {
+                let primerInvalido = null;
+                fields.forEach(field => {
+                    const msg = validarCampo(field, form);
+                    mostrarErrorCampo(field, msg);
+                    if (msg && !primerInvalido) primerInvalido = field;
+                });
+                actualizarEstadoBoton();
+                if (primerInvalido) {
+                    e.preventDefault();
+                    primerInvalido.focus();
+                }
+            });
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initFormValidations);
+    } else {
+        initFormValidations();
+    }
+})();
