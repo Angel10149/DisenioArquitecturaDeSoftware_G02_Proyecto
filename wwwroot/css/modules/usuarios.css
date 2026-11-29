@@ -46,3 +46,78 @@
             color: #DC3545;
         }
 
+        /* Acceso Denegado */
+        .access-denied-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 65vh;
+            padding: 1.5rem;
+        }
+        .access-denied-card {
+            width: 100%;
+            max-width: 520px;
+            background: #FFFFFF;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(31, 42, 86, 0.12);
+            border: 1px solid #E9ECEF;
+        }
+        .access-denied-header {
+            background: #DC3545;
+            color: #FFFFFF;
+            padding: 1.25rem 1.5rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+        }
+        .access-denied-header i {
+            font-size: 1.4rem;
+        }
+        .access-denied-header h2 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #FFFFFF;
+        }
+        .access-denied-body {
+            padding: 2rem 1.75rem;
+            text-align: center;
+        }
+        .access-denied-body h3 {
+            margin: 0 0 0.75rem 0;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #1F2A56;
+        }
+        .access-denied-divider {
+            border: none;
+            border-top: 1px solid #E9ECEF;
+            margin: 1rem 0;
+        }
+        .access-denied-text {
+            margin: 0 0 1.5rem 0;
+            color: #6C757D;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        .access-denied-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #304D8A;
+            color: #FFFFFF;
+            padding: 0.7rem 1.5rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+        .access-denied-btn:hover {
+            background: #1F2A56;
+            transform: translateY(-1px);
+        }
+

@@ -5,6 +5,6 @@
 @import "modules/inventario.css?v=2";
 @import "modules/proveedores.css";
 @import "modules/reportes.css";
-@import "modules/usuarios.css";
+@import "modules/usuarios.css?v=2";
 @import "layout.css?v=9";
 @import "modules/accesibilidad.css?v=6";

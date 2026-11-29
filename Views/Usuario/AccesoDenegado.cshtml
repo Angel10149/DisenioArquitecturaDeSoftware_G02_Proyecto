@@ -1,24 +1,24 @@
 ﻿@{
+    Layout = "_LayoutDashboard";
     ViewData["Title"] = "Acceso Denegado";
 }
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6">
-        <div class="card shadow">
-            <div class="card-header bg-danger text-white text-center">
-                <h4 class="mb-0">Acceso Denegado</h4>
-            </div>
-            <div class="card-body text-center">
-                <h5 class="mb-3">
-                    No tienes permisos para acceder a esta página
-                </h5>
-                <hr />
-                <p class="text-muted">
-                    Tu rol no tiene autorización para realizar esta acción.
-                </p>
-                <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
-                    Volver al inicio
-                </a>
-            </div>
+
+<div class="view-container active access-denied-page">
+    <div class="card access-denied-card">
+        <div class="access-denied-header">
+            <i class="fas fa-ban" aria-hidden="true"></i>
+            <h2>Acceso Denegado</h2>
+        </div>
+        <div class="access-denied-body">
+            <h3>No tienes permisos para acceder a esta página</h3>
+            <hr class="access-denied-divider" />
+            <p class="text-muted access-denied-text">
+                Tu rol actual no tiene autorización para realizar esta acción. Si crees que es un error, comunícate con el administrador del sistema.
+            </p>
+            <a asp-controller="Home" asp-action="Index" class="btn-action access-denied-btn">
+                <i class="fas fa-home" aria-hidden="true"></i>
+                <span>Volver al inicio</span>
+            </a>
         </div>
     </div>
 </div>
