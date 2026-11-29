@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text;
@@ -54,13 +55,19 @@ namespace AppWeb.Controllers
             _reporteService = reporteService;
         }
 
+        private static (DateTime Inicio, DateTime Fin, DateTime FinExclusivo) ResolverRangoFechas(DateTime? fechaInicio, DateTime? fechaFin)
+        {
+            var hoyPeru = ValidationHelper.HoyPeru().ToDateTime(TimeOnly.MinValue);
+            DateTime inicio = (fechaInicio ?? new DateTime(hoyPeru.Year, hoyPeru.Month, 1)).Date;
+            DateTime fin = (fechaFin ?? hoyPeru).Date;
+            if (fin < inicio) fin = inicio;
+            return (inicio, fin, fin.AddDays(1));
+        }
+
         [HttpGet]
         public async Task<IActionResult> Index(DateTime? fechaInicio, DateTime? fechaFin)
         {
-            DateTime inicio = (fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
-            DateTime fin = (fechaFin ?? DateTime.Today).Date;
-            if (fin < inicio) fin = inicio;
-            DateTime finInclusivo = fin.AddDays(1);
+            var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
 
             var ventas = (await _reporteService.ListarVentasPorFechaAsync(inicio, finInclusivo)).ToList();
             var ingresos = (await _reporteService.ListarIngresosPorFechaAsync(inicio, finInclusivo)).ToList();
@@ -147,10 +154,7 @@ namespace AppWeb.Controllers
         [HttpGet]
         public async Task<IActionResult> ExportarVentasCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
-            DateTime inicio = (fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
-            DateTime fin = (fechaFin ?? DateTime.Today).Date;
-            if (fin < inicio) fin = inicio;
-            DateTime finInclusivo = fin.AddDays(1);
+            var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
 
             var ventas = await _reporteService.ListarVentasPorFechaAsync(inicio, finInclusivo);
 
@@ -171,10 +175,7 @@ namespace AppWeb.Controllers
         [HttpGet]
         public async Task<IActionResult> ExportarComprasCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
-            DateTime inicio = (fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
-            DateTime fin = (fechaFin ?? DateTime.Today).Date;
-            if (fin < inicio) fin = inicio;
-            DateTime finInclusivo = fin.AddDays(1);
+            var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
 
             var ingresos = await _reporteService.ListarIngresosPorFechaAsync(inicio, finInclusivo);
 
@@ -210,16 +211,13 @@ namespace AppWeb.Controllers
             }
 
             var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
-            return File(bytes, "text/csv", $"Reporte_Inventario_{DateTime.Today:yyyyMMdd}.csv");
+            return File(bytes, "text/csv", $"Reporte_Inventario_{ValidationHelper.HoyPeru():yyyyMMdd}.csv");
         }
 
         [HttpGet]
         public async Task<IActionResult> ExportarCajaCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
-            DateTime inicio = (fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
-            DateTime fin = (fechaFin ?? DateTime.Today).Date;
-            if (fin < inicio) fin = inicio;
-            DateTime finInclusivo = fin.AddDays(1);
+            var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
 
             var pagos = await _reporteService.ListarPagosPorFechaAsync(inicio, finInclusivo);
 
@@ -242,10 +240,7 @@ namespace AppWeb.Controllers
         [HttpGet]
         public async Task<IActionResult> ExportarProductosMovimientoCsv(DateTime? fechaInicio, DateTime? fechaFin)
         {
-            DateTime inicio = (fechaInicio ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
-            DateTime fin = (fechaFin ?? DateTime.Today).Date;
-            if (fin < inicio) fin = inicio;
-            DateTime finInclusivo = fin.AddDays(1);
+            var (inicio, fin, finInclusivo) = ResolverRangoFechas(fechaInicio, fechaFin);
 
             var productosActivos = await _reporteService.ListarProductosActivosAsync();
 

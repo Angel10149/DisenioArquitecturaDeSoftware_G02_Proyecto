@@ -99,9 +99,10 @@
                                    style="width:100%; padding:8px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
                         </td>
                         <td>
-                            <input type="number" name="preciosUnitarios" class="input-precio" step="0.01" min="0"
+                            <input type="number" name="preciosUnitarios" class="input-precio" step="0.01" min="0" readonly
+                                   title="El precio de compra se obtiene automáticamente del costo registrado del producto y no puede modificarse aquí."
                                    value="@(reqSel?.producto != null ? reqSel.producto.precioCosto.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "0.00")" required
-                                   style="width:100%; padding:8px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box;" />
+                                   style="width:100%; padding:8px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; background:#f8f9fa; color:#495057;" />
                         </td>
                         <td class="celda-subtotal" style="font-weight:600;">S/ 0.00</td>
                         <td>

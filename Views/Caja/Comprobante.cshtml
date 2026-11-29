@@ -8,9 +8,12 @@
     var cli = Model.venta?.cliente;
     var nombreCliente = !string.IsNullOrWhiteSpace(cli?.razonSocial) ? cli.razonSocial : (cli?.nombres ?? "-");
     var totalVenta = Model.venta?.total ?? 0m;
+    var subtotalDetalles = Math.Round((Model.venta?.DetalleVentas?.Sum(d => d.subtotal) ?? totalVenta), 2);
+    var igvMonto = Math.Max(0m, Math.Round(totalVenta - subtotalDetalles, 2));
     var vuelto = Math.Max(0m, Model.montoRecibido - totalVenta);
 
     var cfg = await ConfiguracionService.ObtenerActualCacheadaAsync();
+    var igvPct = cfg?.igv ?? 18m;
     var logoUrl = !string.IsNullOrWhiteSpace(cfg?.logoUrl) ? cfg.logoUrl : "https://i.postimg.cc/FRcSYwJ6/Logo-MKG.webp";
     var razonSocial = !string.IsNullOrWhiteSpace(cfg?.razonSocial) ? cfg.razonSocial : "MKG Importaciones S.A.C.";
     var rucEmpresa = !string.IsNullOrWhiteSpace(cfg?.ruc) ? cfg.ruc : "20601234567";
@@ -150,7 +153,9 @@
         </table>
 
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; font-size:1.05rem;">
-            <div>Total Venta: <strong>S/ @totalVenta.ToString("N2")</strong></div>
+            <div>Subtotal (Base Imponible): <strong>S/ @subtotalDetalles.ToString("N2")</strong></div>
+            <div>IGV (@igvPct.ToString("0.##")%): <strong>S/ @igvMonto.ToString("N2")</strong></div>
+            <div style="font-size:1.15rem; border-top:1px solid #dee2e6; padding-top:4px;">Total Venta: <strong>S/ @totalVenta.ToString("N2")</strong></div>
             <div>Monto Recibido: <strong>S/ @Model.montoRecibido.ToString("N2")</strong></div>
             <div>Vuelto: <strong style="color:#28A745;">S/ @vuelto.ToString("N2")</strong></div>
         </div>

@@ -502,13 +502,14 @@ namespace AppWeb.Tests
                 var reqRechazarDespues = await service.CambiarEstadoRequerimientoAsync(req.idRequerimiento, "Rechazado");
                 Assert.False(reqRechazarDespues.Ok);
 
-                // Crear orden de compra marca el requerimiento como "Atendido"
+                // Crear orden de compra marca el requerimiento como "Atendido" y fija precioUnitario = producto.precioCosto (20m)
                 var ocRes = await service.CrearOrdenCompraAsync(proveedor.idProveedor, req.idRequerimiento, usuario.id, new List<DetalleOrdenCompra>
                 {
-                    new() { idProducto = producto.idProducto, cantidad = 5, precioUnitario = 18m, subtotal = 0m } // subtotal se recalcula
+                    new() { idProducto = producto.idProducto, cantidad = 5, precioUnitario = 18m, subtotal = 0m } // precio 18m manipulado se ignora, aplica precioCosto=20m
                 });
                 Assert.True(ocRes.Ok);
-                Assert.Equal(90m, ocRes.Orden!.total);
+                Assert.Equal(20m, ocRes.Orden!.DetalleOrdenCompras.First().precioUnitario);
+                Assert.Equal(100m, ocRes.Orden.total);
 
                 // No se puede marcar OC como "Recibida" manualmente
                 var ocRecibidaManual = await service.CambiarEstadoOrdenCompraAsync(ocRes.Orden.idOrdenCompra, "Recibida");

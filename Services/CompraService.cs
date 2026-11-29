@@ -327,6 +327,8 @@ namespace AppWeb.Services
                         return (false, "Uno de los productos seleccionados no existe o está inactivo.", null);
                     }
 
+                    // Regla 5.5: El precio unitario en la orden de compra no puede modificarse manualmente; se toma del costo del producto en BD
+                    det.precioUnitario = producto.precioCosto;
                     det.subtotal = Math.Round(det.cantidad * det.precioUnitario, 2);
                 }
 
