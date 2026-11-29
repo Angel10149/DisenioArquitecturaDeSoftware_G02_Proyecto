@@ -185,9 +185,6 @@
         </div>
     </div>
 
-    <!-- PANEL DE ACCESIBILIDAD REUTILIZABLE -->
-    <partial name="_PanelAccesibilidad" />
-
     <!-- SCRIPTS DE INTERACCIÓN DE INTERFAZ -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
@@ -233,26 +230,6 @@
                 });
             }
 
-            // Panel de Accesibilidad
-            const accessibilityToggle = document.getElementById("accessibilityToggle");
-            const accessibilityPanel = document.getElementById("accessibilityPanel");
-            const closePanel = document.getElementById("closePanel");
-
-            if (accessibilityToggle && accessibilityPanel) {
-                accessibilityToggle.addEventListener("click", function (e) {
-                    e.stopPropagation();
-                    accessibilityPanel.classList.toggle("active");
-                    accessibilityToggle.classList.toggle("active");
-                });
-            }
-
-            if (closePanel && accessibilityPanel) {
-                closePanel.addEventListener("click", function () {
-                    accessibilityPanel.classList.remove("active");
-                    if (accessibilityToggle) accessibilityToggle.classList.remove("active");
-                });
-            }
-
             // Cerrar dropdowns si se hace clic afuera
             document.addEventListener("click", function (e) {
                 if (profileDropdown && !profileDropdown.contains(e.target) && e.target !== profileBtn) {
@@ -261,175 +238,7 @@
                 if (notifDropdown && !notifDropdown.contains(e.target) && e.target !== notifBtn) {
                     notifDropdown.classList.remove("active");
                 }
-                if (accessibilityPanel && !accessibilityPanel.contains(e.target) && e.target !== accessibilityToggle && !accessibilityToggle.contains(e.target)) {
-                    accessibilityPanel.classList.remove("active");
-                    if (accessibilityToggle) accessibilityToggle.classList.remove("active");
-                }
             });
-
-            // ===== ACCESIBILIDAD COMPLETA (DEL PROTOTIPO) =====
-            const ACCESSIBILITY_STORAGE_KEY = "grupo-mkg-accessibility-state";
-            const counter = document.getElementById("accessibilityCounter");
-            let accState = {
-                textSize: "normal",
-                lineSpacing: "normal",
-                highContrast: false,
-                daltonism: false,
-                dyslexicFont: false,
-                underlineLinks: false,
-                textReader: false
-            };
-
-            function saveAccessibilityState() {
-                try {
-                    localStorage.setItem(ACCESSIBILITY_STORAGE_KEY, JSON.stringify(accState));
-                } catch (e) { }
-            }
-
-            function loadAccessibilityState() {
-                try {
-                    const saved = localStorage.getItem(ACCESSIBILITY_STORAGE_KEY);
-                    if (saved) {
-                        accState = { ...accState, ...JSON.parse(saved) };
-                    }
-                } catch (e) { }
-            }
-
-            function updateCounter() {
-                if (!counter) return;
-                let count = 0;
-                if (accState.textSize !== "normal") count++;
-                if (accState.lineSpacing !== "normal") count++;
-                if (accState.highContrast) count++;
-                if (accState.daltonism) count++;
-                if (accState.dyslexicFont) count++;
-                if (accState.underlineLinks) count++;
-                if (accState.textReader) count++;
-                counter.textContent = count;
-                counter.style.display = count > 0 ? "block" : "none";
-            }
-
-            let hoverTimeout = null;
-            function speakText(text) {
-                if (!window.speechSynthesis) return;
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = "es-ES";
-                utterance.rate = 0.9;
-                window.speechSynthesis.speak(utterance);
-            }
-
-            function handleTextReaderHover(e) {
-                if (!accState.textReader) return;
-                const textEl = e.target.closest(".view-container, .sidebar, .top-bar, .metric-card, .chart-box, .stock-box, .pie-box, .top-box, .data-table, .metric-box, .welcome-row, .view-header");
-                if (textEl) {
-                    const text = textEl.textContent.trim();
-                    if (text.length > 0) {
-                        if (hoverTimeout) clearTimeout(hoverTimeout);
-                        hoverTimeout = setTimeout(() => speakText(text), 300);
-                    }
-                }
-            }
-
-            function syncAccessibilityControls() {
-                const hc = document.getElementById("highContrast");
-                const dl = document.getElementById("daltonism");
-                const df = document.getElementById("dyslexicFont");
-                const ul = document.getElementById("underlineLinks");
-                const tr = document.getElementById("textReader");
-                if (hc) hc.checked = accState.highContrast;
-                if (dl) dl.checked = accState.daltonism;
-                if (df) df.checked = accState.dyslexicFont;
-                if (ul) ul.checked = accState.underlineLinks;
-                if (tr) tr.checked = accState.textReader;
-
-                document.querySelectorAll("[data-size]").forEach(b => b.classList.remove("active"));
-                document.querySelector(`[data-size="${accState.textSize}"]`)?.classList.add("active");
-                document.querySelectorAll("[data-line]").forEach(b => b.classList.remove("active"));
-                document.querySelector(`[data-line="${accState.lineSpacing}"]`)?.classList.add("active");
-            }
-
-            function applyAccessibility() {
-                const body = document.body;
-                const html = document.documentElement;
-
-                body.classList.remove("text-small", "text-normal", "text-large");
-                body.classList.add(`text-${accState.textSize}`);
-
-                body.classList.remove("line-spacing-compact", "line-spacing-normal", "line-spacing-wide");
-                body.classList.add(`line-spacing-${accState.lineSpacing}`);
-
-                body.classList.toggle("high-contrast", accState.highContrast);
-                body.classList.toggle("daltonism", accState.daltonism);
-                body.classList.toggle("font-dyslexic", accState.dyslexicFont);
-                html.classList.toggle("font-dyslexic", accState.dyslexicFont);
-                body.classList.toggle("underline-links", accState.underlineLinks);
-
-                if (accState.textReader) {
-                    document.addEventListener("mouseover", handleTextReaderHover);
-                } else {
-                    document.removeEventListener("mouseover", handleTextReaderHover);
-                    if (window.speechSynthesis) window.speechSynthesis.cancel();
-                }
-
-                saveAccessibilityState();
-                updateCounter();
-            }
-
-            document.querySelectorAll("[data-size]").forEach(btn => {
-                btn.addEventListener("click", function () {
-                    accState.textSize = this.dataset.size;
-                    syncAccessibilityControls();
-                    applyAccessibility();
-                });
-            });
-
-            document.querySelectorAll("[data-line]").forEach(btn => {
-                btn.addEventListener("click", function () {
-                    accState.lineSpacing = this.dataset.line;
-                    syncAccessibilityControls();
-                    applyAccessibility();
-                });
-            });
-
-            document.getElementById("highContrast")?.addEventListener("change", function () {
-                accState.highContrast = this.checked;
-                applyAccessibility();
-            });
-            document.getElementById("daltonism")?.addEventListener("change", function () {
-                accState.daltonism = this.checked;
-                applyAccessibility();
-            });
-            document.getElementById("dyslexicFont")?.addEventListener("change", function () {
-                accState.dyslexicFont = this.checked;
-                applyAccessibility();
-            });
-            document.getElementById("underlineLinks")?.addEventListener("change", function () {
-                accState.underlineLinks = this.checked;
-                applyAccessibility();
-            });
-            document.getElementById("textReader")?.addEventListener("change", function () {
-                accState.textReader = this.checked;
-                applyAccessibility();
-            });
-
-            document.getElementById("resetAccessibility")?.addEventListener("click", function () {
-                accState = {
-                    textSize: "normal",
-                    lineSpacing: "normal",
-                    highContrast: false,
-                    daltonism: false,
-                    dyslexicFont: false,
-                    underlineLinks: false,
-                    textReader: false
-                };
-                syncAccessibilityControls();
-                applyAccessibility();
-            });
-
-            loadAccessibilityState();
-            syncAccessibilityControls();
-            applyAccessibility();
 
             // ===== NOTIFICACIONES REALES =====
             const notifContainer = document.getElementById("notifItemsContainer");
@@ -503,6 +312,7 @@
         });
     </script>
 
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

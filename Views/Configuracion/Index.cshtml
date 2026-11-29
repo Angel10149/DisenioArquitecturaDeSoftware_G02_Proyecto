@@ -142,9 +142,17 @@
                 <h3><i class="fas fa-sliders-h"></i> Preferencias e Impresión</h3>
                 <div class="config-item">
                     <span class="label">Accesibilidad (WCAG 2.2)</span>
-                    <button type="button" class="btn-imprimir-prueba" style="margin-top:0; padding:0.45rem 1.1rem;"
-                            onclick="document.getElementById('accessibilityToggle')?.click();">
-                        <i class="fas fa-universal-access"></i> Abrir Panel
+                    <button type="button"
+                            id="accessibilityToggle"
+                            class="btn-imprimir-prueba acc-config-trigger"
+                            aria-label="Abrir panel de accesibilidad"
+                            aria-expanded="false"
+                            aria-controls="accessibilityPanel"
+                            aria-haspopup="dialog"
+                            style="margin-top:0; padding:0.45rem 1.1rem; display:inline-flex; align-items:center; gap:8px;">
+                        <i class="fas fa-universal-access" aria-hidden="true"></i>
+                        <span>Abrir Panel</span>
+                        <span class="badge-count-inline" id="accessibilityCounter" style="display:none;" aria-hidden="true">0</span>
                     </button>
                 </div>
                 <div class="config-item">
@@ -166,6 +174,8 @@
         </div>
     </form>
 </div>
+
+<partial name="_PanelAccesibilidad" />
 
 <script>
     document.addEventListener("DOMContentLoaded", function() {

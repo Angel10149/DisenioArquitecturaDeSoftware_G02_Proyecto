@@ -1,492 +1,679 @@
-        /* ===== ACCESIBILIDAD: TAMAÑO DE TEXTO (afecta a toda la página) ===== */
-        body.text-small {
-            font-size: 0.75rem !important;
-            /* 9px */
-        }
-        body.text-small * {
-            font-size: 0.75rem !important;
-        }
-        body.text-small h1,
-        body.text-small h2,
-        body.text-small h3,
-        body.text-small h4,
-        body.text-small .card-title,
-        body.text-small .system-title,
-        body.text-small .view-header h2,
-        body.text-small .metric-card .value,
-        body.text-small .inv-card .value {
-            font-size: 1.2rem !important;
-        }
-        body.text-small .login-right .card-title {
-            font-size: 1.3rem !important;
-        }
+/* ===== UTILIDAD SOLO LECTORES DE PANTALLA ===== */
+.sr-only-acc {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
 
-        body.text-normal {
-            font-size: 1rem !important;
-            /* 12px */
-        }
-        body.text-normal * {
-            font-size: 1rem !important;
-        }
-        body.text-normal h1,
-        body.text-normal h2,
-        body.text-normal h3,
-        body.text-normal h4,
-        body.text-normal .card-title,
-        body.text-normal .system-title,
-        body.text-normal .view-header h2,
-        body.text-normal .metric-card .value,
-        body.text-normal .inv-card .value {
-            font-size: 1.6rem !important;
-        }
-        body.text-normal .login-right .card-title {
-            font-size: 1.6rem !important;
-        }
+/* ===== ACCESIBILIDAD: TAMAÑO DE TEXTO (solo cuando el usuario cambia del valor normal) ===== */
+body.text-small {
+    font-size: 0.85rem !important;
+}
+body.text-small :where(*:not(.accessibility-toggle):not(.accessibility-toggle *):not(.accessibility-panel):not(.accessibility-panel *):not(.fas):not(.far):not(.fab):not(.fa):not(.bi):not([class^="bi-"]):not([class*=" bi-"])) {
+    font-size: 0.82rem !important;
+}
+body.text-small h1,
+body.text-small h2,
+body.text-small h3:not(#accessibilityPanelTitle),
+body.text-small h4,
+body.text-small .card-title,
+body.text-small .system-title,
+body.text-small .view-header h2,
+body.text-small .metric-card .value,
+body.text-small .inv-card .value {
+    font-size: 1.15rem !important;
+}
+body.text-small .login-right .card-title {
+    font-size: 1.25rem !important;
+}
 
-        body.text-large {
-            font-size: 1.5rem !important;
-            /* 18px */
-        }
-        body.text-large * {
-            font-size: 1.5rem !important;
-        }
-        body.text-large h1,
-        body.text-large h2,
-        body.text-large h3,
-        body.text-large h4,
-        body.text-large .card-title,
-        body.text-large .system-title,
-        body.text-large .view-header h2,
-        body.text-large .metric-card .value,
-        body.text-large .inv-card .value {
-            font-size: 2.2rem !important;
-        }
-        body.text-large .login-right .card-title {
-            font-size: 2.2rem !important;
-        }
-        body.text-large .login-left .feature-item .feature-desc,
-        body.text-large .login-right .subtitle {
-            font-size: 1.2rem !important;
-        }
-        body.text-large .login-right .input-group label,
-        body.text-large .login-right .options-row .remember-me,
-        body.text-large .login-right .options-row .forgot-password,
-        body.text-large .login-right .login-footer-text {
-            font-size: 1.2rem !important;
-        }
-        body.text-large .login-right .input-wrapper input {
-            font-size: 1.2rem !important;
-            padding: 1rem 1rem 1rem 3.5rem !important;
-        }
-        body.text-large .login-right .input-wrapper .field-icon {
-            font-size: 1.4rem !important;
-        }
-        body.text-large .login-right .btn-login {
-            font-size: 1.3rem !important;
-            padding: 1.2rem !important;
-        }
+body.text-large {
+    font-size: 1.35rem !important;
+}
+body.text-large :where(*:not(.accessibility-toggle):not(.accessibility-toggle *):not(.accessibility-panel):not(.accessibility-panel *):not(.fas):not(.far):not(.fab):not(.fa):not(.bi):not([class^="bi-"]):not([class*=" bi-"])) {
+    font-size: 1.3rem !important;
+}
+body.text-large h1,
+body.text-large h2,
+body.text-large h3:not(#accessibilityPanelTitle),
+body.text-large h4,
+body.text-large .card-title,
+body.text-large .system-title,
+body.text-large .view-header h2,
+body.text-large .metric-card .value,
+body.text-large .inv-card .value {
+    font-size: 2rem !important;
+}
+body.text-large .login-right .card-title {
+    font-size: 2.1rem !important;
+}
+body.text-large .login-left .feature-item .feature-desc,
+body.text-large .login-right .subtitle {
+    font-size: 1.1rem !important;
+}
+body.text-large .login-right .input-group label,
+body.text-large .login-right .options-row .remember-me,
+body.text-large .login-right .options-row .forgot-password,
+body.text-large .login-right .login-footer-text {
+    font-size: 1.1rem !important;
+}
+body.text-large .login-right .input-wrapper input {
+    font-size: 1.15rem !important;
+    padding: 0.9rem 2.8rem 0.9rem 3rem !important;
+}
+body.text-large .login-right .input-wrapper .field-icon {
+    font-size: 1.3rem !important;
+}
+body.text-large .login-right .btn-login {
+    font-size: 1.2rem !important;
+    padding: 1rem !important;
+}
 
-        /* ===== ACCESIBILIDAD: FUENTE LEGIBLE (OpenDyslexic) ===== */
-        body.font-dyslexic,
-        body.font-dyslexic *,
-        html.font-dyslexic,
-        html.font-dyslexic * {
-            font-family: 'OpenDyslexic', 'Arial', 'Verdana', 'Segoe UI', sans-serif !important;
-            letter-spacing: 0.02em !important;
-            word-spacing: 0.08em !important;
-            line-height: 1.7 !important;
-            font-weight: 500 !important;
-        }
+/* ===== ACCESIBILIDAD: FUENTE LEGIBLE (OpenDyslexic, sin romper fuentes de iconos) ===== */
+body.font-dyslexic,
+body.font-dyslexic *:not(.fas):not(.far):not(.fab):not(.fa):not(.bi):not([class^="bi-"]):not([class*=" bi-"]),
+html.font-dyslexic,
+html.font-dyslexic *:not(.fas):not(.far):not(.fab):not(.fa):not(.bi):not([class^="bi-"]):not([class*=" bi-"]) {
+    font-family: 'OpenDyslexic', 'Arial', 'Verdana', 'Segoe UI', sans-serif !important;
+    letter-spacing: 0.02em !important;
+    word-spacing: 0.08em !important;
+    line-height: 1.7 !important;
+}
 
-        /* ===== ACCESIBILIDAD: ALTO CONTRASTE ===== */
-        body.high-contrast {
-            background: #000000 !important;
-            color: #FFFFFF !important;
-        }
-        body.high-contrast .login-left,
-        body.high-contrast .login-right,
-        body.high-contrast .sidebar,
-        body.high-contrast .metric-card,
-        body.high-contrast .chart-box,
-        body.high-contrast .stock-box,
-        body.high-contrast .pie-box,
-        body.high-contrast .top-box,
-        body.high-contrast .table-wrapper,
-        body.high-contrast .inv-card,
-        body.high-contrast .quick-btn,
-        body.high-contrast .metric-box,
-        body.high-contrast .proveedor-card,
-        body.high-contrast .reporte-card,
-        body.high-contrast .usuario-card,
-        body.high-contrast .config-section,
-        body.high-contrast .ventas-form,
-        body.high-contrast .ventas-detalle,
-        body.high-contrast .inv-filters,
-        body.high-contrast .inv-movimientos,
-        body.high-contrast .notif-dropdown,
-        body.high-contrast .profile-dropdown,
-        body.high-contrast .search-results {
-            background: #1a1a1a !important;
-            color: #FFFFFF !important;
-            border-color: #444444 !important;
-        }
-        body.high-contrast .login-left .system-title,
-        body.high-contrast .login-right .card-title,
-        body.high-contrast .view-header h2,
-        body.high-contrast .chart-box h3,
-        body.high-contrast .stock-box h3,
-        body.high-contrast .pie-box h3,
-        body.high-contrast .top-box h3,
-        body.high-contrast .quick-access-section h3,
-        body.high-contrast .inv-movimientos h4,
-        body.high-contrast .config-section h3,
-        body.high-contrast .welcome-row h2,
-        body.high-contrast .sidebar nav a,
-        body.high-contrast .metric-card .info .value,
-        body.high-contrast .inv-card .value {
-            color: #FFFFFF !important;
-        }
-        body.high-contrast .login-left .feature-item .feature-desc,
-        body.high-contrast .login-right .subtitle,
-        body.high-contrast .breadcrumb,
-        body.high-contrast .metric-card .info .label,
-        body.high-contrast .inv-card .label,
-        body.high-contrast .metric-box .label {
-            color: #CCCCCC !important;
-        }
-        body.high-contrast .data-table th {
-            background: #333333 !important;
-            color: #FFFFFF !important;
-        }
-        body.high-contrast .data-table td {
-            color: #FFFFFF !important;
-            border-color: #444444 !important;
-        }
-        body.high-contrast .data-table tr:hover td {
-            background: #2a2a2a !important;
-        }
-        body.high-contrast input,
-        body.high-contrast select,
-        body.high-contrast .search-wrapper-global input {
-            background: #333333 !important;
-            color: #FFFFFF !important;
-            border-color: #555555 !important;
-        }
-        body.high-contrast input:focus,
-        body.high-contrast select:focus,
-        body.high-contrast .search-wrapper-global input:focus {
-            border-color: #FFFFFF !important;
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2) !important;
-        }
-        body.high-contrast .btn-login,
-        body.high-contrast .btn-action,
-        body.high-contrast .btn-action-venta,
-        body.high-contrast .btn-cobrar,
-        body.high-contrast .btn-imprimir-prueba {
-            background: #FFFFFF !important;
-            color: #000000 !important;
-        }
-        body.high-contrast .btn-login:hover,
-        body.high-contrast .btn-action:hover,
-        body.high-contrast .btn-action-venta:hover,
-        body.high-contrast .btn-cobrar:hover,
-        body.high-contrast .btn-imprimir-prueba:hover {
-            background: #CCCCCC !important;
-        }
-        body.high-contrast .card-ventas {
-            background: #003366 !important;
-        }
-        body.high-contrast .card-inventario {
-            background: #004d00 !important;
-        }
-        body.high-contrast .card-caja {
-            background: #664d00 !important;
-            color: #FFFFFF !important;
-        }
-        body.high-contrast .card-alertas {
-            background: #660000 !important;
-        }
+/* ===== ACCESIBILIDAD: ALTO CONTRASTE ===== */
+body.high-contrast,
+body.high-contrast .dashboard-wrapper,
+body.high-contrast .main-content,
+body.high-contrast .content-area,
+body.high-contrast .view-container,
+body.high-contrast main {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+}
+body.high-contrast .login-left,
+body.high-contrast .login-right,
+body.high-contrast .sidebar,
+body.high-contrast .top-bar,
+body.high-contrast .metric-card,
+body.high-contrast .chart-box,
+body.high-contrast .stock-box,
+body.high-contrast .pie-box,
+body.high-contrast .top-box,
+body.high-contrast .table-wrapper,
+body.high-contrast .inv-card,
+body.high-contrast .quick-btn,
+body.high-contrast .metric-box,
+body.high-contrast .proveedor-card,
+body.high-contrast .reporte-card,
+body.high-contrast .usuario-card,
+body.high-contrast .config-section,
+body.high-contrast .ventas-form,
+body.high-contrast .ventas-detalle,
+body.high-contrast .inv-filters,
+body.high-contrast .inv-movimientos,
+body.high-contrast .notif-dropdown,
+body.high-contrast .profile-dropdown,
+body.high-contrast .search-results,
+body.high-contrast .card,
+body.high-contrast .card-header,
+body.high-contrast .card-body {
+    background: #141414 !important;
+    color: #FFFFFF !important;
+    border-color: #666666 !important;
+}
+body.high-contrast a:not(.btn):not(.btn-login):not(.btn-action):not(.btn-action-venta):not(.btn-cobrar):not(.btn-imprimir-prueba):not(.quick-btn) {
+    color: #7CC4FF !important;
+}
+body.high-contrast .text-muted,
+body.high-contrast .welcome-row p,
+body.high-contrast .view-header p {
+    color: #E0E0E0 !important;
+}
+body.high-contrast .login-left .system-title,
+body.high-contrast .login-right .card-title,
+body.high-contrast .view-header h2,
+body.high-contrast .chart-box h3,
+body.high-contrast .stock-box h3,
+body.high-contrast .pie-box h3,
+body.high-contrast .top-box h3,
+body.high-contrast .quick-access-section h3,
+body.high-contrast .inv-movimientos h4,
+body.high-contrast .config-section h3,
+body.high-contrast .welcome-row h2,
+body.high-contrast .metric-card .info .value,
+body.high-contrast .inv-card .value,
+body.high-contrast label {
+    color: #FFFFFF !important;
+}
+/* Sidebar en modo alto contraste (enlaces, iconos, grupos y elemento seleccionado) */
+body.high-contrast .sidebar .nav-group-toggle,
+body.high-contrast .sidebar .nav-group-toggle span,
+body.high-contrast .sidebar .nav-group-toggle i {
+    color: #E0E0E0 !important;
+    background: transparent !important;
+}
+body.high-contrast .sidebar .nav-group.open .nav-group-toggle,
+body.high-contrast .sidebar .nav-group.open .nav-group-toggle span,
+body.high-contrast .sidebar .nav-group.open .nav-group-toggle i {
+    color: #FFD700 !important;
+}
+body.high-contrast .sidebar nav a,
+body.high-contrast .sidebar nav a span,
+body.high-contrast .sidebar nav a i {
+    color: #FFFFFF !important;
+}
+body.high-contrast .sidebar nav a:hover,
+body.high-contrast .sidebar nav a:hover span,
+body.high-contrast .sidebar nav a:hover i {
+    background: #2A2A2A !important;
+    color: #FFD700 !important;
+}
+body.high-contrast .sidebar nav a.active,
+body.high-contrast .sidebar nav a.active span,
+body.high-contrast .sidebar nav a.active i,
+body.high-contrast .sidebar .nav-group-items a.active,
+body.high-contrast .sidebar .nav-group-items a.active span,
+body.high-contrast .sidebar .nav-group-items a.active i {
+    background: #FFD700 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+    text-decoration-color: #000000 !important;
+}
+body.high-contrast .sidebar nav a.active::before {
+    background: #000000 !important;
+}
+body.high-contrast .login-left .feature-item .feature-desc,
+body.high-contrast .login-right .subtitle,
+body.high-contrast .breadcrumb,
+body.high-contrast .metric-card .info .label,
+body.high-contrast .inv-card .label,
+body.high-contrast .metric-box .label {
+    color: #E0E0E0 !important;
+}
+body.high-contrast .data-table th,
+body.high-contrast table thead th {
+    background: #2b2b2b !important;
+    color: #FFFFFF !important;
+    border-color: #666666 !important;
+}
+body.high-contrast .data-table td,
+body.high-contrast table tbody td {
+    color: #FFFFFF !important;
+    border-color: #555555 !important;
+}
+body.high-contrast .data-table tr:hover td {
+    background: #262626 !important;
+}
+body.high-contrast input:not([type="checkbox"]),
+body.high-contrast select,
+body.high-contrast textarea,
+body.high-contrast .search-wrapper-global input {
+    background: #222222 !important;
+    color: #FFFFFF !important;
+    border-color: #888888 !important;
+}
+body.high-contrast input:not([type="checkbox"]):focus,
+body.high-contrast select:focus,
+body.high-contrast textarea:focus,
+body.high-contrast .search-wrapper-global input:focus {
+    border-color: #FFD700 !important;
+    box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.35) !important;
+}
+body.high-contrast .btn-login,
+body.high-contrast .btn-action,
+body.high-contrast .btn-action-venta,
+body.high-contrast .btn-cobrar,
+body.high-contrast .btn-imprimir-prueba {
+    background: #FFD700 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+body.high-contrast .btn-login:hover,
+body.high-contrast .btn-action:hover,
+body.high-contrast .btn-action-venta:hover,
+body.high-contrast .btn-cobrar:hover,
+body.high-contrast .btn-imprimir-prueba:hover {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+}
+body.high-contrast .card-ventas {
+    background: #003366 !important;
+}
+body.high-contrast .card-inventario {
+    background: #004d00 !important;
+}
+body.high-contrast .card-caja {
+    background: #664d00 !important;
+    color: #FFFFFF !important;
+}
+body.high-contrast .card-alertas {
+    background: #660000 !important;
+}
 
-        /* ===== ACCESIBILIDAD: DALTONISMO ===== */
-        body.daltonism .card-ventas {
-            background: #304D8A !important;
-        }
-        body.daltonism .card-inventario {
-            background: #1a5276 !important;
-        }
-        body.daltonism .card-alertas {
-            background: #6C3483 !important;
-        }
-        body.daltonism .card-caja {
-            background: #D4AC0D !important;
-            color: #1F2A56 !important;
-        }
-        body.daltonism .donut-chart {
-            background: conic-gradient(
-                #304D8A 0deg 120deg,
-                #1a5276 120deg 195deg,
-                #D4AC0D 195deg 255deg,
-                #6C3483 255deg 300deg,
-                #4A78C2 300deg 360deg
-            ) !important;
-        }
-        body.daltonism .pie-legend .color-box[style*="background:#28A745"] {
-            background: #1a5276 !important;
-        }
-        body.daltonism .pie-legend .color-box[style*="background:#DC3545"] {
-            background: #6C3483 !important;
-        }
-        body.daltonism .pie-legend .color-box[style*="background:#FFC107"] {
-            background: #D4AC0D !important;
-        }
+/* Panel de accesibilidad en modo alto contraste */
+body.high-contrast .accessibility-toggle {
+    background: #FFD700 !important;
+    color: #000000 !important;
+    border: 2px solid #FFFFFF !important;
+}
+body.high-contrast .accessibility-panel {
+    background: #111111 !important;
+    color: #FFFFFF !important;
+    border: 2px solid #FFD700 !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85) !important;
+}
+body.high-contrast .accessibility-panel h3,
+body.high-contrast .accessibility-panel h3 svg,
+body.high-contrast .accessibility-panel .acc-group-label,
+body.high-contrast .accessibility-panel .acc-group .acc-toggle .toggle-label {
+    color: #FFFFFF !important;
+}
+body.high-contrast .accessibility-panel .close-panel {
+    color: #FFD700 !important;
+}
+body.high-contrast .accessibility-panel .acc-group {
+    border-bottom-color: #333333 !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-description {
+    color: #D9D9D9 !important;
+    opacity: 1 !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-options button {
+    background: #242424 !important;
+    color: #FFFFFF !important;
+    border-color: #888888 !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-options button:hover {
+    border-color: #FFD700 !important;
+    background: #333333 !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-options button.active {
+    background: #FFD700 !important;
+    color: #000000 !important;
+    border-color: #FFD700 !important;
+    font-weight: 700 !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-toggle input[type="checkbox"] {
+    background: #333333 !important;
+    border-color: #AAAAAA !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-toggle input[type="checkbox"]:checked {
+    background: #FFD700 !important;
+    border-color: #FFD700 !important;
+}
+body.high-contrast .accessibility-panel .acc-group .acc-toggle input[type="checkbox"]:checked::before {
+    background: #000000 !important;
+}
+body.high-contrast .accessibility-panel .reset-accessibility {
+    background: #FF4D4D !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
 
-        /* ===== ACCESIBILIDAD: ESPACIADO ENTRE LÍNEAS ===== */
-        body.line-spacing-compact * {
-            line-height: 1.2 !important;
-        }
-        body.line-spacing-normal * {
-            line-height: 1.6 !important;
-        }
-        body.line-spacing-wide * {
-            line-height: 2.2 !important;
-        }
+/* ===== ACCESIBILIDAD: DALTONISMO ===== */
+body.daltonism .card-ventas {
+    background: #304D8A !important;
+}
+body.daltonism .card-inventario {
+    background: #1a5276 !important;
+}
+body.daltonism .card-alertas {
+    background: #6C3483 !important;
+}
+body.daltonism .card-caja {
+    background: #D4AC0D !important;
+    color: #1F2A56 !important;
+}
+body.daltonism .donut-chart {
+    background: conic-gradient(
+        #304D8A 0deg 120deg,
+        #1a5276 120deg 195deg,
+        #D4AC0D 195deg 255deg,
+        #6C3483 255deg 300deg,
+        #4A78C2 300deg 360deg
+    ) !important;
+}
+body.daltonism .pie-legend .color-box[style*="background:#28A745"] {
+    background: #1a5276 !important;
+}
+body.daltonism .pie-legend .color-box[style*="background:#DC3545"] {
+    background: #6C3483 !important;
+}
+body.daltonism .pie-legend .color-box[style*="background:#FFC107"] {
+    background: #D4AC0D !important;
+}
 
-        /* ===== ACCESIBILIDAD: SUBRAYAR ENLACES ===== */
-        body.underline-links a:not(.quick-btn):not(.sidebar nav a),
-        body.underline-links .sidebar nav a {
-            text-decoration: underline !important;
-            text-decoration-color: #304D8A !important;
-            text-decoration-thickness: 2px !important;
-        }
-        body.underline-links .quick-btn {
-            border-bottom: 3px solid #304D8A !important;
-        }
-        body.underline-links .btn-login,
-        body.underline-links .btn-action,
-        body.underline-links .btn-action-venta,
-        body.underline-links .btn-cobrar,
-        body.underline-links .btn-imprimir-prueba {
-            text-decoration: underline !important;
-            text-decoration-color: #FFFFFF !important;
-            text-decoration-thickness: 2px !important;
-        }
+/* ===== ACCESIBILIDAD: ESPACIADO ENTRE LÍNEAS (solo compacto / amplio) ===== */
+body.line-spacing-compact *:not(.accessibility-panel):not(.accessibility-panel *) {
+    line-height: 1.25 !important;
+}
+body.line-spacing-wide *:not(.accessibility-panel):not(.accessibility-panel *) {
+    line-height: 2.1 !important;
+}
 
-        /* ===== BOTÓN DE ACCESIBILIDAD ===== */
-        .accessibility-toggle {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            z-index: 999;
-            background: #304D8A;
-            color: #FFFFFF;
-            border: none;
-            border-radius: 50%;
-            width: 60px;
-            height: 60px;
-            font-size: 1.8rem;
-            cursor: pointer;
-            box-shadow: 0 4px 20px rgba(48, 77, 138, 0.35);
-            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .accessibility-toggle:hover {
-            transform: scale(1.1) rotate(-10deg);
-            box-shadow: 0 8px 35px rgba(48, 77, 138, 0.5);
-        }
-        .accessibility-toggle .badge-count {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #DC3545;
-            color: #FFFFFF;
-            font-size: 0.6rem;
-            font-weight: 700;
-            padding: 2px 6px;
-            border-radius: 20px;
-            min-width: 20px;
-            text-align: center;
-        }
-        .accessibility-toggle.active {
-            background: #1F2A56;
-        }
+/* ===== ACCESIBILIDAD: SUBRAYAR ENLACES ===== */
+body.underline-links a {
+    text-decoration: underline !important;
+    text-decoration-color: currentColor !important;
+    text-decoration-thickness: 2px !important;
+    text-underline-offset: 3px !important;
+}
+body.underline-links .quick-btn {
+    border-bottom: 3px solid #304D8A !important;
+}
+body.underline-links .btn-login,
+body.underline-links .btn-action,
+body.underline-links .btn-action-venta,
+body.underline-links .btn-cobrar,
+body.underline-links .btn-imprimir-prueba {
+    text-decoration: underline !important;
+    text-decoration-thickness: 2px !important;
+}
 
-        /* ===== PANEL DE ACCESIBILIDAD ===== */
-        .accessibility-panel {
-            position: fixed;
-            bottom: 100px;
-            right: 30px;
-            z-index: 998;
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: 20px;
-            padding: 1.5rem;
-            width: 340px;
-            max-height: 70vh;
-            overflow-y: auto;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            display: none;
-            animation: slideUp 0.4s ease-out;
-        }
-        .accessibility-panel.active {
-            display: block;
-        }
-        .accessibility-panel h3 {
-            font-weight: 600;
-            color: #1F2A56;
-            margin-bottom: 1rem;
-            font-size: 1.1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-        }
-        .accessibility-panel h3 i {
-            color: #304D8A;
-        }
-        .accessibility-panel .close-panel {
-            margin-left: auto;
-            background: none;
-            border: none;
-            font-size: 1.2rem;
-            color: #304D8A;
-            cursor: pointer;
-            transition: transform 0.3s ease;
-        }
-        .accessibility-panel .close-panel:hover {
-            transform: rotate(90deg);
-        }
+/* ===== BOTÓN DE ACCESIBILIDAD ===== */
+.accessibility-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1050;
+    background: #304D8A;
+    color: #FFFFFF;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    width: 56px;
+    height: 56px;
+    font-size: 1.6rem;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(48, 77, 138, 0.35);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+.accessibility-toggle:hover {
+    transform: scale(1.08);
+    box-shadow: 0 8px 28px rgba(48, 77, 138, 0.5);
+}
+.accessibility-toggle .acc-icon-svg {
+    display: block;
+    pointer-events: none;
+}
+.accessibility-toggle .badge-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #DC3545;
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 2px 6px;
+    border-radius: 20px;
+    min-width: 20px;
+    text-align: center;
+    pointer-events: none;
+}
+.accessibility-toggle.active {
+    background: #1F2A56;
+}
 
-        .accessibility-panel .acc-group {
-            margin-bottom: 1rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid #F5F5F5;
-        }
-        .accessibility-panel .acc-group:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-            padding-bottom: 0;
-        }
-        .accessibility-panel .acc-group label {
-            display: block;
-            font-weight: 500;
-            font-size: 0.85rem;
-            color: #1F2A56;
-            margin-bottom: 0.4rem;
-        }
-        .accessibility-panel .acc-group .acc-options {
-            display: flex;
-            gap: 0.5rem;
-            flex-wrap: wrap;
-        }
-        .accessibility-panel .acc-group .acc-options button {
-            padding: 0.3rem 0.8rem;
-            border: 2px solid #F5F5F5;
-            border-radius: 30px;
-            background: #F5F5F5;
-            font-size: 0.75rem;
-            font-weight: 500;
-            color: #1F2A56;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-family: 'Roboto', sans-serif;
-        }
-        .accessibility-panel .acc-group .acc-options button:hover {
-            border-color: #304D8A;
-            background: #e8eef5;
-        }
-        .accessibility-panel .acc-group .acc-options button.active {
-            border-color: #304D8A;
-            background: #304D8A;
-            color: #FFFFFF;
-        }
-        .accessibility-panel .acc-group .acc-options button .check {
-            display: none;
-        }
-        .accessibility-panel .acc-group .acc-options button.active .check {
-            display: inline;
-        }
+/* ===== BOTÓN DE ACCESIBILIDAD EN CONFIGURACIÓN ===== */
+.acc-config-trigger .badge-count-inline {
+    background: #DC3545;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 2px 7px;
+    border-radius: 20px;
+    min-width: 20px;
+    text-align: center;
+    pointer-events: none;
+}
+body.high-contrast .acc-config-trigger .badge-count-inline {
+    background: #000000 !important;
+    color: #FFD700 !important;
+}
 
-        .accessibility-panel .acc-group .acc-toggle {
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-            cursor: pointer;
-            padding: 0.3rem 0;
-            transition: all 0.3s ease;
-        }
-        .accessibility-panel .acc-group .acc-toggle:hover {
-            transform: translateX(4px);
-        }
-        .accessibility-panel .acc-group .acc-toggle input[type="checkbox"] {
-            width: 44px;
-            height: 24px;
-            appearance: none;
-            -webkit-appearance: none;
-            background: #F5F5F5;
-            border-radius: 12px;
-            border: 2px solid #ddd;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            position: relative;
-            flex-shrink: 0;
-        }
-        .accessibility-panel .acc-group .acc-toggle input[type="checkbox"]::before {
-            content: '';
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            width: 16px;
-            height: 16px;
-            background: #FFFFFF;
-            border-radius: 50%;
-            transition: all 0.3s ease;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
-        .accessibility-panel .acc-group .acc-toggle input[type="checkbox"]:checked {
-            background: #304D8A;
-            border-color: #304D8A;
-        }
-        .accessibility-panel .acc-group .acc-toggle input[type="checkbox"]:checked::before {
-            transform: translateX(20px);
-        }
-        .accessibility-panel .acc-group .acc-toggle .toggle-label {
-            font-size: 0.85rem;
-            color: #1F2A56;
-        }
+/* ===== PANEL DE ACCESIBILIDAD ===== */
+.accessibility-panel {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1049;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 18px;
+    padding: 1.25rem;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    max-height: 75vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(48, 77, 138, 0.18);
+    display: none;
+    animation: slideUp 0.25s ease-out;
+}
+.accessibility-panel.active {
+    display: block;
+}
+.accessibility-panel h3 {
+    font-weight: 600;
+    color: #1F2A56;
+    margin: 0 0 1rem 0;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.accessibility-panel h3 .acc-icon-svg {
+    color: #304D8A;
+    flex-shrink: 0;
+}
+.accessibility-panel .close-panel {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    color: #1F2A56;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.accessibility-panel .close-panel:hover {
+    background: rgba(48, 77, 138, 0.1);
+    transform: rotate(90deg);
+}
 
-        .accessibility-panel .acc-group .acc-description {
-            font-size: 0.7rem;
-            color: #304D8A;
-            opacity: 0.6;
-            margin-top: 0.2rem;
-        }
+.accessibility-panel .acc-group {
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid #ECEFF4;
+}
+.accessibility-panel .acc-group:last-of-type {
+    border-bottom: none;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0;
+}
+.accessibility-panel .acc-group-label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #1F2A56;
+    margin-bottom: 0.45rem;
+}
+.accessibility-panel .acc-group .acc-options {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+.accessibility-panel .acc-group .acc-options button {
+    padding: 0.35rem 0.85rem;
+    border: 2px solid #D9E2EC;
+    border-radius: 30px;
+    background: #F5F7FA;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #1F2A56;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'Roboto', sans-serif;
+}
+.accessibility-panel .acc-group .acc-options button:hover {
+    border-color: #304D8A;
+    background: #E8EEF5;
+}
+.accessibility-panel .acc-group .acc-options button.active {
+    border-color: #304D8A;
+    background: #304D8A;
+    color: #FFFFFF;
+}
 
-        .accessibility-panel .reset-accessibility {
-            width: 100%;
-            padding: 0.6rem;
-            border: none;
-            border-radius: 40px;
-            background: #DC3545;
-            color: #FFFFFF;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-family: 'Poppins', sans-serif;
-            font-size: 0.85rem;
-            margin-top: 0.5rem;
-        }
-        .accessibility-panel .reset-accessibility:hover {
-            background: #a71d2a;
-            transform: scale(1.02);
-        }
+.accessibility-panel .acc-group .acc-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    padding: 0.25rem 0;
+    margin: 0;
+    transition: transform 0.2s ease;
+    user-select: none;
+}
+.accessibility-panel .acc-group .acc-toggle:hover {
+    transform: translateX(3px);
+}
+.accessibility-panel .acc-group .acc-toggle input[type="checkbox"] {
+    width: 44px;
+    height: 24px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: #E2E8F0;
+    border-radius: 12px;
+    border: 2px solid #CBD5E1;
+    transition: all 0.25s ease;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    margin: 0;
+}
+.accessibility-panel .acc-group .acc-toggle input[type="checkbox"]::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    transition: transform 0.25s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+.accessibility-panel .acc-group .acc-toggle input[type="checkbox"]:checked {
+    background: #304D8A;
+    border-color: #304D8A;
+}
+.accessibility-panel .acc-group .acc-toggle input[type="checkbox"]:checked::before {
+    transform: translateX(20px);
+}
+.accessibility-panel .acc-group .acc-toggle .toggle-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #1F2A56;
+}
 
-        /* ===== LECTOR DE TEXTO ===== */
-        .text-reader-active {
-            outline: 3px solid #304D8A;
-            outline-offset: 2px;
-            transition: outline 0.3s ease;
-        }
+.accessibility-panel .acc-group .acc-description {
+    font-size: 0.74rem;
+    color: #495057;
+    opacity: 1;
+    margin-top: 0.25rem;
+    line-height: 1.35;
+}
 
+.accessibility-panel .reset-accessibility {
+    width: 100%;
+    padding: 0.65rem;
+    border: none;
+    border-radius: 40px;
+    background: #C82333;
+    color: #FFFFFF;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.85rem;
+    margin-top: 0.6rem;
+}
+.accessibility-panel .reset-accessibility:hover {
+    background: #A71D2A;
+    transform: scale(1.01);
+}
+
+/* ===== INDICADORES DE FOCO VISIBLES (WCAG 2.2 AA) ===== */
+.accessibility-toggle:focus-visible,
+.accessibility-panel .close-panel:focus-visible,
+.accessibility-panel .acc-options button:focus-visible,
+.accessibility-panel .acc-toggle input[type="checkbox"]:focus-visible,
+.accessibility-panel .reset-accessibility:focus-visible {
+    outline: 3px solid #304D8A !important;
+    outline-offset: 2px !important;
+}
+body.high-contrast .accessibility-toggle:focus-visible,
+body.high-contrast .accessibility-panel .close-panel:focus-visible,
+body.high-contrast .accessibility-panel .acc-options button:focus-visible,
+body.high-contrast .accessibility-panel .acc-toggle input[type="checkbox"]:focus-visible,
+body.high-contrast .accessibility-panel .reset-accessibility:focus-visible {
+    outline: 3px solid #FFD700 !important;
+    outline-offset: 2px !important;
+}
+
+/* ===== LECTOR DE TEXTO ===== */
+.text-reader-active {
+    outline: 3px solid #304D8A !important;
+    outline-offset: 2px !important;
+    border-radius: 4px;
+}
+body.high-contrast .text-reader-active {
+    outline: 3px solid #FFD700 !important;
+}
+
+/* ===== ADAPTACIÓN RESPONSIVE ===== */
+@media (max-width: 576px) {
+    .accessibility-toggle {
+        width: 48px;
+        height: 48px;
+        bottom: 16px;
+        right: 16px;
+    }
+    .accessibility-panel {
+        width: calc(100vw - 24px);
+        max-width: 340px;
+        right: 12px;
+        bottom: 74px;
+        padding: 1rem;
+        max-height: 70vh;
+    }
+}
+
+/* ===== REDUCCIÓN DE MOVIMIENTO ===== */
+@media (prefers-reduced-motion: reduce) {
+    .accessibility-toggle,
+    .accessibility-panel,
+    .accessibility-panel * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
