@@ -220,6 +220,62 @@ namespace AppWeb.Validations
         }
 
         /// <summary>
+        /// Convierte un monto monetario a su representación oficial en letras (formato peruano: SON: ... CON XX/100 SOLES).
+        /// </summary>
+        public static string MontoEnLetras(decimal monto, string? moneda = "PEN")
+        {
+            if (monto < 0m) monto = Math.Abs(monto);
+            var redondeado = Math.Round(monto, 2, MidpointRounding.AwayFromZero);
+            long parteEntera = (long)Math.Floor(redondeado);
+            int centimos = (int)Math.Round((redondeado - parteEntera) * 100m, MidpointRounding.AwayFromZero);
+
+            string nombreMoneda = string.Equals(moneda?.Trim(), "USD", StringComparison.OrdinalIgnoreCase)
+                ? "DÓLARES AMERICANOS"
+                : "SOLES";
+
+            string textoEntero = NumeroALetras(parteEntera);
+            return $"SON: {textoEntero} CON {centimos:00}/100 {nombreMoneda}";
+        }
+
+        private static string NumeroALetras(long numero)
+        {
+            if (numero == 0) return "CERO";
+            if (numero < 0) return "MENOS " + NumeroALetras(Math.Abs(numero));
+
+            string[] unidades = ["", "UN", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE",
+                "DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISÉIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE", "VEINTE",
+                "VEINTIÚN", "VEINTIDÓS", "VEINTITRÉS", "VEINTICUATRO", "VEINTICINCO", "VEINTISÉIS", "VEINTISIETE", "VEINTIOCHO", "VEINTINUEVE"];
+            string[] decenas = ["", "", "", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
+            string[] centenas = ["", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS", "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS"];
+
+            if (numero == 100) return "CIEN";
+            if (numero < 30) return unidades[numero];
+            if (numero < 100)
+            {
+                long d = numero / 10;
+                long u = numero % 10;
+                return u == 0 ? decenas[d] : $"{decenas[d]} Y {unidades[u]}";
+            }
+            if (numero < 1000)
+            {
+                long c = numero / 100;
+                long resto = numero % 100;
+                return resto == 0 ? (c == 1 ? "CIEN" : centenas[c]) : $"{centenas[c]} {NumeroALetras(resto)}";
+            }
+            if (numero < 1_000_000)
+            {
+                long miles = numero / 1000;
+                long resto = numero % 1000;
+                string prefijo = miles == 1 ? "MIL" : $"{NumeroALetras(miles)} MIL";
+                return resto == 0 ? prefijo : $"{prefijo} {NumeroALetras(resto)}";
+            }
+            long millones = numero / 1_000_000;
+            long restoMillones = numero % 1_000_000;
+            string prefijoMillones = millones == 1 ? "UN MILLÓN" : $"{NumeroALetras(millones)} MILLONES";
+            return restoMillones == 0 ? prefijoMillones : $"{prefijoMillones} {NumeroALetras(restoMillones)}";
+        }
+
+        /// <summary>
         /// Valida un documento de identidad peruano según su tipo (DNI, RUC, CE, Pasaporte)
         /// </summary>
         public static bool EsDocumentoValido(string? tipoDocumento, string? numeroDocumento)

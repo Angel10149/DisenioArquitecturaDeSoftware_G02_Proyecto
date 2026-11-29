@@ -117,9 +117,9 @@
                     </div>
                     <div>
                         <label style="display:block; font-weight:500; margin-bottom:6px;">Tipo de Comprobante</label>
-                        <select name="tipoComprobante" required
+                        <select id="selectTipoComprobante" name="tipoComprobante" required
                                 style="width:100%; padding:10px 12px; border:1px solid #ced4da; border-radius:6px; box-sizing:border-box; background:#fff;">
-                            <option value="Boleta">Boleta (@serieBoleta)</option>
+                            <option value="Boleta">Boleta de Venta (@serieBoleta)</option>
                             <option value="Factura">Factura (@serieFactura)</option>
                             <option value="Ticket">Ticket (T001)</option>
                         </select>
@@ -138,12 +138,15 @@
                     <span>Vuelto: <strong id="textoVuelto" style="color:#28A745;">S/ 0.00</strong></span>
                 </div>
 
+                <div id="alertaComprobanteCliente" role="alert"
+                     style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:6px; background:#f8d7da; color:#721c24; font-size:0.9rem;"></div>
+
                 <div style="display:flex; gap:10px; justify-content:flex-end;">
                     <a asp-controller="Caja" asp-action="Index"
                        style="padding:10px 18px; border-radius:6px; text-decoration:none; background:#e2e6ea; color:#333; font-weight:500;">
                         Cancelar
                     </a>
-                    <button type="submit"
+                    <button type="submit" id="btnConfirmarCobro"
                             style="padding:10px 20px; border:none; border-radius:6px; background:#28A745; color:#fff; font-weight:500; cursor:pointer;">
                         <i class="fas fa-check"></i> Confirmar Cobro y Emitir Comprobante
                     </button>
@@ -155,22 +158,60 @@
 
 @if (ventaSel != null)
 {
+    var rucValidoParaFactura = ventaSel.cliente != null
+        && string.Equals(ventaSel.cliente.tipoDocumento?.Trim(), "RUC", StringComparison.OrdinalIgnoreCase)
+        && AppWeb.Validations.ValidationHelper.EsRucPeruanoValido(ventaSel.cliente.numeroDocumento)
+        && !string.IsNullOrWhiteSpace(ventaSel.cliente.razonSocial);
+
     @section Scripts {
         <script>
             (function () {
                 const total = @ventaSel.total.ToString("0.00", CultureInfo.InvariantCulture);
+                const rucValidoFactura = @(rucValidoParaFactura ? "true" : "false");
                 const input = document.getElementById('inputMontoRecibido');
                 const vueltoTexto = document.getElementById('textoVuelto');
+                const selectComp = document.getElementById('selectTipoComprobante');
+                const alerta = document.getElementById('alertaComprobanteCliente');
+                const btnCobrar = document.getElementById('btnConfirmarCobro');
                 if (!input || !vueltoTexto) return;
 
-                function actualizarVuelto() {
+                function validarCobro() {
                     const recibido = parseFloat(input.value) || 0;
                     const vuelto = Math.max(0, recibido - total);
                     vueltoTexto.textContent = 'S/ ' + vuelto.toFixed(2);
+
+                    let errorMsg = '';
+                    if (selectComp && selectComp.value === 'Factura' && !rucValidoFactura) {
+                        errorMsg = 'No se puede emitir Factura: el cliente de esta venta no tiene un RUC peruano válido (SUNAT) y razón social registrados. Seleccione Boleta de Venta o actualice los datos del cliente.';
+                    } else if (recibido < total) {
+                        errorMsg = 'El monto recibido no puede ser menor al total de la venta.';
+                    }
+
+                    if (alerta) {
+                        alerta.textContent = errorMsg;
+                        alerta.style.display = errorMsg ? 'block' : 'none';
+                    }
+                    if (btnCobrar) {
+                        btnCobrar.disabled = Boolean(errorMsg);
+                    }
                 }
 
-                input.addEventListener('input', actualizarVuelto);
-                actualizarVuelto();
+                input.addEventListener('input', validarCobro);
+                if (selectComp) selectComp.addEventListener('change', validarCobro);
+
+                const form = btnCobrar ? btnCobrar.closest('form') : null;
+                if (form) {
+                    form.addEventListener('submit', function (e) {
+                        validarCobro();
+                        if (btnCobrar && btnCobrar.disabled) {
+                            e.preventDefault();
+                            return;
+                        }
+                        if (btnCobrar) btnCobrar.disabled = true;
+                    });
+                }
+
+                validarCobro();
             })();
         </script>
     }

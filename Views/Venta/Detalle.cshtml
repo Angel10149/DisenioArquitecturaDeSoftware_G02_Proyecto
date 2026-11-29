@@ -102,7 +102,27 @@
                             <td>@pago.metodoPago</td>
                             <td><strong>S/ @pago.montoRecibido.ToString("N2")</strong></td>
                             <td>@pago.estado</td>
-                            <td>@(comp != null ? $"{comp.tipoComprobante} {comp.serie}-{comp.numero}" : "-")</td>
+                            <td>
+                                @if (comp != null)
+                                {
+                                    <span>@comp.tipoComprobante @comp.serie-@comp.numero</span>
+                                    @if (User.IsInRole("Administrador") || User.IsInRole("Cajero"))
+                                    {
+                                        <a asp-controller="Caja" asp-action="Comprobante" asp-route-id="@pago.idPago"
+                                           style="margin-left:8px; padding:3px 9px; border-radius:4px; background:#304D8A; color:#fff; text-decoration:none; font-size:0.8rem;">
+                                            <i class="fas fa-eye"></i> Ver
+                                        </a>
+                                        <a asp-controller="Caja" asp-action="DescargarPdf" asp-route-id="@pago.idPago"
+                                           style="margin-left:4px; padding:3px 9px; border-radius:4px; background:#DC3545; color:#fff; text-decoration:none; font-size:0.8rem;">
+                                            <i class="fas fa-file-pdf"></i> PDF
+                                        </a>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

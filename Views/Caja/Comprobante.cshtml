@@ -1,72 +1,51 @@
 ﻿@model AppWeb.Models.Pago
+@using AppWeb.Validations
 @inject AppWeb.Services.IConfiguracionService ConfiguracionService
 @{
     var comp = Model.Comprobantes?.FirstOrDefault();
-    var tituloComp = comp != null ? $"{comp.tipoComprobante} {comp.serie}-{comp.numero}" : $"Pago #{Model.idPago}";
+    var tipoComp = comp?.tipoComprobante ?? "Boleta";
+    bool esFactura = string.Equals(tipoComp, "Factura", StringComparison.OrdinalIgnoreCase);
+    bool esTicket = string.Equals(tipoComp, "Ticket", StringComparison.OrdinalIgnoreCase);
+    var denominacion = esFactura ? "FACTURA" : (esTicket ? "TICKET DE VENTA" : "BOLETA DE VENTA");
+    var serieNumero = comp != null ? $"{comp.serie}-{comp.numero}" : $"PAGO-{Model.idPago:D8}";
+    var tituloComp = $"{denominacion} {serieNumero}";
     ViewData["Title"] = tituloComp;
     Layout = "_LayoutDashboard";
-    var cli = Model.venta?.cliente;
-    var nombreCliente = !string.IsNullOrWhiteSpace(cli?.razonSocial) ? cli.razonSocial : (cli?.nombres ?? "-");
-    var totalVenta = Model.venta?.total ?? 0m;
-    var subtotalDetalles = Math.Round((Model.venta?.DetalleVentas?.Sum(d => d.subtotal) ?? totalVenta), 2);
-    var igvMonto = Math.Max(0m, Math.Round(totalVenta - subtotalDetalles, 2));
-    var vuelto = Math.Max(0m, Model.montoRecibido - totalVenta);
 
     var cfg = await ConfiguracionService.ObtenerActualCacheadaAsync();
     var igvPct = cfg?.igv ?? 18m;
+    var factorIgv = 1m + (igvPct / 100m);
+    var moneda = !string.IsNullOrWhiteSpace(cfg?.moneda) ? cfg.moneda : "PEN";
+    var simbolo = string.Equals(moneda, "USD", StringComparison.OrdinalIgnoreCase) ? "$" : "S/";
     var logoUrl = !string.IsNullOrWhiteSpace(cfg?.logoUrl) ? cfg.logoUrl : "https://i.postimg.cc/FRcSYwJ6/Logo-MKG.webp";
     var razonSocial = !string.IsNullOrWhiteSpace(cfg?.razonSocial) ? cfg.razonSocial : "MKG Importaciones S.A.C.";
-    var rucEmpresa = !string.IsNullOrWhiteSpace(cfg?.ruc) ? cfg.ruc : "20601234567";
-    var dirEmpresa = cfg?.direccion ?? "Cajamarca, Perú";
-    var telEmpresa = cfg?.telefono ?? "076-555-0100";
+    var rucEmpresa = !string.IsNullOrWhiteSpace(cfg?.ruc) ? cfg.ruc : "-";
+    var dirEmpresa = cfg?.direccion ?? "";
+    var telEmpresa = cfg?.telefono ?? "";
     var correoEmpresa = cfg?.correo;
     var mensajePie = cfg?.mensajePie;
+
+    var cli = Model.venta?.cliente;
+    var nombreCliente = !string.IsNullOrWhiteSpace(cli?.razonSocial)
+        ? cli.razonSocial
+        : (!string.IsNullOrWhiteSpace(cli?.nombres) ? cli.nombres : "CONSUMIDOR FINAL");
+    var docCliente = cli != null && !string.IsNullOrWhiteSpace(cli.numeroDocumento)
+        ? $"{cli.tipoDocumento}: {cli.numeroDocumento}"
+        : "Sin documento";
+    var dirCliente = !string.IsNullOrWhiteSpace(cli?.direccion) ? cli.direccion : "-";
+
+    var detalles = Model.venta?.DetalleVentas?.ToList() ?? new List<AppWeb.Models.DetalleVenta>();
+    var totalVenta = Model.venta?.total ?? 0m;
+    var opGravada = Math.Round(detalles.Any() ? detalles.Sum(d => d.subtotal) : totalVenta, 2);
+    var totalDescuentos = Math.Round(detalles.Sum(d => d.descuento), 2);
+    var igvMonto = Math.Max(0m, Math.Round(totalVenta - opGravada, 2));
+    var vuelto = Math.Max(0m, Math.Round(Model.montoRecibido - totalVenta, 2));
+    var montoEnLetras = ValidationHelper.MontoEnLetras(totalVenta, moneda);
+    var claseComprobante = esFactura ? "comprobante-factura" : "comprobante-boleta";
 }
 
-<style>
-    @@media print {
-        @@page {
-            size: auto;
-            margin: 12mm;
-        }
-
-        html, body, #dashboardSection, .dashboard-container, .main-content, #viewComprobante {
-            background: #fff !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 100% !important;
-            min-height: auto !important;
-            height: auto !important;
-            display: block !important;
-        }
-
-        #sidebar,
-        .sidebar,
-        .top-bar,
-        .view-header,
-        .no-print,
-        #accessibilityToggle,
-        #accessibilityPanel,
-        .accessibility-toggle,
-        .accessibility-panel,
-        .accessibility-btn {
-            display: none !important;
-        }
-
-        #comprobanteImprimible {
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 auto !important;
-            padding: 20px !important;
-            box-shadow: none !important;
-            border: 1px solid #dee2e6 !important;
-            border-radius: 6px !important;
-        }
-    }
-</style>
-
 <div id="viewComprobante" class="view-container active">
-    <div class="view-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="view-header no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div>
             <h2>@tituloComp</h2>
             <div class="breadcrumb">
@@ -75,11 +54,22 @@
                 <span>@tituloComp</span>
             </div>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" onclick="window.print()"
                     style="background:#304D8A; color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
                 <i class="fas fa-print"></i> Imprimir
             </button>
+            <a asp-controller="Caja" asp-action="DescargarPdf" asp-route-id="@Model.idPago"
+               style="background:#DC3545; color:#fff; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </a>
+            @if (User.IsInRole("Administrador"))
+            {
+                <a asp-controller="Venta" asp-action="Detalle" asp-route-id="@Model.idVenta"
+                   style="background:#1F2A56; color:#fff; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+                    <i class="fas fa-receipt"></i> Ver Venta
+                </a>
+            }
             <a asp-controller="Caja" asp-action="Index"
                style="background:#6c757d; color:#fff; padding:8px 16px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
                 <i class="fas fa-arrow-left"></i> Volver
@@ -94,77 +84,142 @@
         </div>
     }
 
-    <div id="comprobanteImprimible" class="table-wrapper" style="padding: 28px; max-width: 820px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; border-bottom:2px solid #dee2e6; padding-bottom:16px; margin-bottom:20px;">
-            <div style="display:flex; align-items:center; gap:14px;">
-                <img src="@logoUrl" alt="Logo @razonSocial"
-                     onerror="this.onerror=null;this.src='https://i.postimg.cc/FRcSYwJ6/Logo-MKG.webp';"
-                     style="max-height:56px; max-width:130px; object-fit:contain;" />
+    <div id="comprobanteImprimible" class="comprobante-sheet @claseComprobante">
+        <!-- CABECERA EMISOR + RECUADRO SERIE/NÚMERO -->
+        <div class="comprobante-header">
+            <div class="comprobante-emisor">
+                <img src="@logoUrl" alt="Logo @razonSocial" class="comprobante-logo"
+                     onerror="this.onerror=null;this.src='https://i.postimg.cc/FRcSYwJ6/Logo-MKG.webp';" />
                 <div>
-                    <h3 style="margin:0 0 4px 0; color:#304D8A;">@razonSocial</h3>
-                    <div style="font-size:0.85rem; color:#6c757d;">RUC: @rucEmpresa</div>
-                    @if (!string.IsNullOrWhiteSpace(dirEmpresa) || !string.IsNullOrWhiteSpace(telEmpresa))
-                    {
-                        <div style="font-size:0.82rem; color:#6c757d;">@dirEmpresa @(!string.IsNullOrWhiteSpace(telEmpresa) ? $"· Tel: {telEmpresa}" : "")</div>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(correoEmpresa))
-                    {
-                        <div style="font-size:0.82rem; color:#6c757d;">@correoEmpresa</div>
-                    }
+                    <h3 class="comprobante-razon">@razonSocial</h3>
+                    <div class="comprobante-emisor-meta">
+                        <div><strong>RUC:</strong> @rucEmpresa</div>
+                        @if (!string.IsNullOrWhiteSpace(dirEmpresa))
+                        {
+                            <div><strong>Dirección fiscal:</strong> @dirEmpresa</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(telEmpresa) || !string.IsNullOrWhiteSpace(correoEmpresa))
+                        {
+                            <div>
+                                @(!string.IsNullOrWhiteSpace(telEmpresa) ? $"Tel: {telEmpresa}" : "")
+                                @(!string.IsNullOrWhiteSpace(telEmpresa) && !string.IsNullOrWhiteSpace(correoEmpresa) ? " · " : "")
+                                @(correoEmpresa ?? "")
+                            </div>
+                        }
+                    </div>
                 </div>
             </div>
-            <div style="text-align:right;">
-                <div style="font-size:1.15rem; font-weight:700; color:#304D8A;">@tituloComp</div>
-                <div style="font-size:0.9rem; color:#6c757d;">Fecha: @Model.fechaPago.ToString("yyyy-MM-dd HH:mm")</div>
+
+            <div class="comprobante-box">
+                <div class="comprobante-box-ruc">R.U.C. @rucEmpresa</div>
+                <div class="comprobante-box-tipo">@denominacion</div>
+                <div class="comprobante-box-serie">@serieNumero</div>
             </div>
         </div>
 
-        <div class="form-grid-2" style="gap:12px; margin-bottom:20px; font-size:0.95rem;">
-            <div><strong>Cliente:</strong> @nombreCliente</div>
-            <div><strong>Documento:</strong> @(cli != null ? $"{cli.tipoDocumento} {cli.numeroDocumento}" : "-")</div>
-            <div><strong>Venta:</strong> #@Model.idVenta</div>
-            <div><strong>Método de Pago:</strong> @Model.metodoPago</div>
+        <!-- DATOS DEL CLIENTE Y OPERACIÓN -->
+        <div class="comprobante-info-grid">
+            <div><strong>@(esFactura ? "Razón Social:" : "Cliente:")</strong> @nombreCliente</div>
+            <div><strong>Fecha de emisión:</strong> @Model.fechaPago.ToString("dd/MM/yyyy")</div>
+            <div><strong>@(esFactura ? "RUC Adquirente:" : "Documento:")</strong> @docCliente</div>
+            <div><strong>Hora de emisión:</strong> @Model.fechaPago.ToString("HH:mm:ss")</div>
+            @if (esFactura || !string.IsNullOrWhiteSpace(cli?.direccion))
+            {
+                <div><strong>Dirección:</strong> @dirCliente</div>
+            }
+            <div><strong>Moneda:</strong> @moneda (@simbolo)</div>
+            <div><strong>Venta Ref.:</strong> #@Model.idVenta</div>
             <div><strong>Cajero:</strong> @(Model.usuario?.nombreUsuario ?? "-")</div>
-            <div><strong>Estado:</strong> <span style="color:#28A745; font-weight:600;">@Model.estado</span></div>
         </div>
 
-        <table class="data-table" style="margin-bottom:20px;">
+        <!-- DETALLE DE PRODUCTOS -->
+        <table class="comprobante-table">
             <thead>
                 <tr>
-                    <th>Producto</th>
-                    <th>Cantidad</th>
-                    <th>Precio Unit.</th>
-                    <th>Descuento</th>
-                    <th>Subtotal</th>
+                    <th>Código</th>
+                    <th>Descripción</th>
+                    <th class="num">Cant.</th>
+                    <th>U.M.</th>
+                    @if (esFactura)
+                    {
+                        <th class="num">Valor Unit.</th>
+                        <th class="num">Precio Unit.</th>
+                    }
+                    else
+                    {
+                        <th class="num">Precio Unit.</th>
+                    }
+                    <th class="num">Desc.</th>
+                    <th class="num">Importe</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var det in Model.venta?.DetalleVentas ?? Enumerable.Empty<AppWeb.Models.DetalleVenta>())
+                @foreach (var det in detalles)
                 {
+                    var valorUnit = det.precioUnitario;
+                    var precioUnitIncIgv = Math.Round(valorUnit * factorIgv, 2);
                     <tr>
+                        <td><code>@(det.producto?.codigoBarras ?? "-")</code></td>
                         <td>@(det.producto?.nombre ?? "-")</td>
-                        <td>@det.cantidad</td>
-                        <td>S/ @det.precioUnitario.ToString("N2")</td>
-                        <td>S/ @det.descuento.ToString("N2")</td>
-                        <td><strong>S/ @det.subtotal.ToString("N2")</strong></td>
+                        <td class="num">@det.cantidad</td>
+                        <td>@(det.producto?.unidadMedida?.abreviatura ?? "UNI")</td>
+                        @if (esFactura)
+                        {
+                            <td class="num">@simbolo @valorUnit.ToString("N2")</td>
+                            <td class="num">@simbolo @precioUnitIncIgv.ToString("N2")</td>
+                        }
+                        else
+                        {
+                            <td class="num">@simbolo @valorUnit.ToString("N2")</td>
+                        }
+                        <td class="num">@simbolo @det.descuento.ToString("N2")</td>
+                        <td class="num"><strong>@simbolo @det.subtotal.ToString("N2")</strong></td>
                     </tr>
                 }
             </tbody>
         </table>
 
-        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; font-size:1.05rem;">
-            <div>Subtotal (Base Imponible): <strong>S/ @subtotalDetalles.ToString("N2")</strong></div>
-            <div>IGV (@igvPct.ToString("0.##")%): <strong>S/ @igvMonto.ToString("N2")</strong></div>
-            <div style="font-size:1.15rem; border-top:1px solid #dee2e6; padding-top:4px;">Total Venta: <strong>S/ @totalVenta.ToString("N2")</strong></div>
-            <div>Monto Recibido: <strong>S/ @Model.montoRecibido.ToString("N2")</strong></div>
-            <div>Vuelto: <strong style="color:#28A745;">S/ @vuelto.ToString("N2")</strong></div>
+        <!-- IMPORTE EN LETRAS + TOTALES -->
+        <div class="comprobante-footer-grid">
+            <div class="comprobante-letras-box">
+                <div class="comprobante-letras-titulo">@montoEnLetras</div>
+                <div class="comprobante-condicion">
+                    <div><strong>Condición de pago:</strong> Contado</div>
+                    <div><strong>Método de pago:</strong> @Model.metodoPago</div>
+                    <div><strong>Monto recibido:</strong> @simbolo @Model.montoRecibido.ToString("N2") · <strong>Vuelto:</strong> @simbolo @vuelto.ToString("N2")</div>
+                </div>
+            </div>
+
+            <div class="comprobante-totales">
+                <div class="comprobante-total-row">
+                    <span>Op. Gravada:</span>
+                    <strong>@simbolo @opGravada.ToString("N2")</strong>
+                </div>
+                @if (totalDescuentos > 0m)
+                {
+                    <div class="comprobante-total-row">
+                        <span>Descuentos:</span>
+                        <span>- @simbolo @totalDescuentos.ToString("N2")</span>
+                    </div>
+                }
+                <div class="comprobante-total-row">
+                    <span>IGV (@igvPct.ToString("0.##")%):</span>
+                    <strong>@simbolo @igvMonto.ToString("N2")</strong>
+                </div>
+                <div class="comprobante-total-row comprobante-total-final">
+                    <span>IMPORTE TOTAL:</span>
+                    <span>@simbolo @totalVenta.ToString("N2")</span>
+                </div>
+            </div>
         </div>
 
         @if (!string.IsNullOrWhiteSpace(mensajePie))
         {
-            <div style="margin-top:20px; padding-top:12px; border-top:1px dashed #dee2e6; text-align:center; font-size:0.9rem; color:#6c757d;">
-                @mensajePie
-            </div>
+            <div class="comprobante-pie">@mensajePie</div>
         }
+
+        <div class="comprobante-aviso-interno">
+            Representación impresa interna del sistema. La emisión electrónica oficial ante SUNAT (UBL 2.1, firma digital, envío OSE/SEE y CDR) requiere integración y credenciales autorizadas.
+        </div>
     </div>
 </div>

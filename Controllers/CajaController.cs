@@ -9,10 +9,12 @@ namespace AppWeb.Controllers
     public class CajaController : Controller
     {
         private readonly ICajaService _cajaService;
+        private readonly IConfiguracionService _configuracionService;
 
-        public CajaController(ICajaService cajaService)
+        public CajaController(ICajaService cajaService, IConfiguracionService configuracionService)
         {
             _cajaService = cajaService;
+            _configuracionService = configuracionService;
         }
 
         private async Task CargarVentasPendientesAsync(int? idVenta)
@@ -89,6 +91,24 @@ namespace AppWeb.Controllers
             }
 
             return View(pago);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DescargarPdf(int id)
+        {
+            var pago = await _cajaService.ObtenerComprobantePorPagoAsync(id);
+            if (pago == null)
+            {
+                TempData["Error"] = "Pago o comprobante no encontrado.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var cfg = await _configuracionService.ObtenerActualCacheadaAsync();
+            var pdfBytes = ComprobantePdfGenerator.GenerarPdf(pago, cfg);
+            var comp = pago.Comprobantes?.FirstOrDefault();
+            var nombreArchivo = comp != null ? $"{comp.serie}-{comp.numero}.pdf" : $"Comprobante-{pago.idPago:D8}.pdf";
+
+            return File(pdfBytes, "application/pdf", nombreArchivo);
         }
     }
 }

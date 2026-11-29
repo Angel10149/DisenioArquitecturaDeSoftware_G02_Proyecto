@@ -2,6 +2,7 @@
 @import "modules/dashboard.css?v=4";
 @import "modules/configuracion.css?v=2";
 @import "modules/ventas.css?v=2";
+@import "modules/comprobante.css?v=1";
 @import "modules/inventario.css?v=2";
 @import "modules/proveedores.css";
 @import "modules/reportes.css";

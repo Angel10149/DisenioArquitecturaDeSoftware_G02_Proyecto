@@ -60,6 +60,8 @@ namespace AppWeb.Controllers
             var hoyPeru = ValidationHelper.HoyPeru().ToDateTime(TimeOnly.MinValue);
             DateTime inicio = (fechaInicio ?? new DateTime(hoyPeru.Year, hoyPeru.Month, 1)).Date;
             DateTime fin = (fechaFin ?? hoyPeru).Date;
+            if (inicio > hoyPeru) inicio = hoyPeru;
+            if (fin > hoyPeru) fin = hoyPeru;
             if (fin < inicio) fin = inicio;
             return (inicio, fin, fin.AddDays(1));
         }
