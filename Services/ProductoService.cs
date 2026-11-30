@@ -39,7 +39,7 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(p =>
                     p.nombre.Contains(filtro) ||
                     p.codigoBarras.Contains(filtro) ||
@@ -162,7 +162,7 @@ namespace AppWeb.Services
             var query = _categoriaRepo.Query().AsNoTracking().Include(c => c.Productos).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(c => c.nombre.Contains(filtro) || c.descripcion.Contains(filtro));
             }
             return await query.OrderByDescending(c => c.idCategoria).ToListAsync();
@@ -214,7 +214,7 @@ namespace AppWeb.Services
             var query = _unidadRepo.Query().Include(u => u.Productos).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(u => u.nombre.Contains(filtro) || u.abreviatura.Contains(filtro));
             }
             return await query.OrderByDescending(u => u.idUnidadMedida).ToListAsync();

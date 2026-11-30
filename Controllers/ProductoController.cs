@@ -15,6 +15,23 @@ namespace AppWeb.Controllers
             _productoService = productoService;
         }
 
+        /// <summary>
+        /// Comprueba que la categoría y la unidad de medida elegidas existan y estén activas.
+        /// Devuelve el mensaje de error o null si todo está bien.
+        /// </summary>
+        private async Task<string?> ValidarCatalogosAsync(Producto producto)
+        {
+            var categoria = await _productoService.ObtenerCategoriaPorIdAsync(producto.idCategoria);
+            if (categoria == null || !categoria.estado)
+                return "La categoría seleccionada no existe o está inactiva.";
+
+            var unidad = await _productoService.ObtenerUnidadPorIdAsync(producto.idUnidadMedida);
+            if (unidad == null || !unidad.estado)
+                return "La unidad de medida seleccionada no existe o está inactiva.";
+
+            return null;
+        }
+
         private async Task CargarCatalogosAsync()
         {
             ViewBag.Categorias = await _productoService.ListarCategoriasActivasAsync();
@@ -70,6 +87,15 @@ namespace AppWeb.Controllers
                 if (producto.precioVenta < producto.precioCosto)
                 {
                     ModelState.AddModelError(nameof(producto.precioVenta), "El precio de venta no puede ser menor al precio de costo.");
+                    return View(producto);
+                }
+
+                // La categoría y la unidad deben existir y estar activas. Sin esta revisión, un id inventado
+                // terminaba en un error de clave foránea con el mensaje genérico "Ocurrió un error inesperado".
+                string? errorCatalogo = await ValidarCatalogosAsync(producto);
+                if (errorCatalogo != null)
+                {
+                    ModelState.AddModelError(string.Empty, errorCatalogo);
                     return View(producto);
                 }
 
@@ -141,6 +167,15 @@ namespace AppWeb.Controllers
                 if (producto.precioVenta < producto.precioCosto)
                 {
                     ModelState.AddModelError(nameof(producto.precioVenta), "El precio de venta no puede ser menor al precio de costo.");
+                    return View(producto);
+                }
+
+                // La categoría y la unidad deben existir y estar activas. Sin esta revisión, un id inventado
+                // terminaba en un error de clave foránea con el mensaje genérico "Ocurrió un error inesperado".
+                string? errorCatalogo = await ValidarCatalogosAsync(producto);
+                if (errorCatalogo != null)
+                {
+                    ModelState.AddModelError(string.Empty, errorCatalogo);
                     return View(producto);
                 }
 

@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -87,6 +88,13 @@ namespace AppWeb.Controllers
 
                 ViewBag.IdOrdenSeleccionada = idOrdenCompra;
                 ViewBag.OrdenSeleccionada = orden;
+
+                // Si las listas no tienen el mismo tamaño, alguna fila llegó incompleta: antes se descartaba sin avisar
+                if (!ValidationHelper.ListasAlineadas(idProductos, cantidadesRecibidas, cantidadesRechazadas, costosUnitarios))
+                {
+                    ViewData["Error"] = "Los datos del detalle llegaron incompletos: cada fila debe tener producto, cantidades y costo. Vuelva a cargar el formulario.";
+                    return View();
+                }
 
                 var detalles = new List<DetalleIngreso>();
                 if (idProductos != null && cantidadesRecibidas != null && cantidadesRechazadas != null && costosUnitarios != null)

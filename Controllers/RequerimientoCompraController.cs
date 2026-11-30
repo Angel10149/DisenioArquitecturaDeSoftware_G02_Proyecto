@@ -94,9 +94,14 @@ namespace AppWeb.Controllers
                     return View(requerimiento);
                 }
 
-                if (requerimiento.cantidadSugerida <= 0)
+                // No se confía en la cantidad sugerida del formulario: se recalcula con el stock actual.
+                // Si se aceptara la del cliente, bastaría enviar 99 999 para saltarse la regla de "x5 exige motivo".
+                requerimiento.cantidadSugerida = _compraService.CalcularCantidadSugerida(producto);
+
+                if (await _compraService.ExisteRequerimientoAbiertoAsync(producto.idProducto))
                 {
-                    requerimiento.cantidadSugerida = Math.Max(1, (producto.stockMinimo * 2) - producto.stockActual);
+                    ModelState.AddModelError(nameof(requerimiento.idProducto), $"Ya existe un requerimiento pendiente o aprobado para '{producto.nombre}'. Atiéndalo o recházelo antes de crear otro.");
+                    return View(requerimiento);
                 }
 
                 if (requerimiento.cantidadRequerida > requerimiento.cantidadSugerida * 5)

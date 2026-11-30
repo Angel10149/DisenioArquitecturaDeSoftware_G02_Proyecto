@@ -74,7 +74,7 @@ namespace AppWeb.Services
             var query = _proveedorRepo.Query().AsNoTracking().Include(p => p.OrdenesCompra).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(p =>
                     p.ruc.Contains(filtro) ||
                     p.razonSocial.Contains(filtro) ||
@@ -157,7 +157,7 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(r =>
                     r.producto!.nombre.Contains(filtro) ||
                     (r.motivo != null && r.motivo.Contains(filtro)) ||
@@ -169,6 +169,25 @@ namespace AppWeb.Services
 
         public async Task<RequerimientoCompra?> ObtenerRequerimientoPorIdAsync(int id) =>
             await _requerimientoRepo.GetByIdAsync(id);
+
+        /// <summary>
+        /// Cantidad sugerida para reponer un producto: el doble del stock mínimo menos lo que hay, como mínimo 1.
+        /// Es la misma fórmula que muestra el formulario al crear el requerimiento.
+        /// </summary>
+        public int CalcularCantidadSugerida(Producto producto) =>
+            Math.Max(1, (producto.stockMinimo * 2) - producto.stockActual);
+
+        /// <summary>
+        /// Indica si el producto ya tiene un requerimiento "Pendiente" o "Aprobado" (sin atender),
+        /// para no generar pedidos duplicados del mismo producto.
+        /// </summary>
+        public async Task<bool> ExisteRequerimientoAbiertoAsync(int idProducto, int? excluirId = null)
+        {
+            return await _requerimientoRepo.Query().AnyAsync(r =>
+                r.idProducto == idProducto
+                && (r.estado == "Pendiente" || r.estado == "Aprobado")
+                && (!excluirId.HasValue || r.idRequerimiento != excluirId.Value));
+        }
 
         public async Task CrearRequerimientoAsync(RequerimientoCompra requerimiento)
         {
@@ -192,8 +211,21 @@ namespace AppWeb.Services
             if (requerimiento.fechaRequerida != reqDb.fechaRequerida && requerimiento.fechaRequerida < ValidationHelper.HoyPeru())
                 return (false, "La fecha requerida no puede ser anterior a la fecha actual.");
 
+            if (requerimiento.cantidadRequerida > LimitesNegocio.CantidadMaximaPorLinea)
+                return (false, $"La cantidad requerida no puede superar las {LimitesNegocio.CantidadMaximaPorLinea} unidades.");
+
+            if (await ExisteRequerimientoAbiertoAsync(requerimiento.idProducto, id))
+                return (false, "Ya existe otro requerimiento pendiente o aprobado para este producto.");
+
+            // La cantidad sugerida se recalcula con el stock actual; no se acepta la que envía el formulario
+            int sugerida = CalcularCantidadSugerida(producto);
+            if (requerimiento.cantidadRequerida > sugerida * 5
+                && !(!string.IsNullOrWhiteSpace(requerimiento.motivo)
+                     && ValidationHelper.EsTextoSignificativo(requerimiento.motivo, minLongitud: 10, minLetras: 6)))
+                return (false, $"La cantidad requerida ({requerimiento.cantidadRequerida}) supera ampliamente la sugerida ({sugerida}). Ingrese un motivo justificativo válido (mínimo 10 caracteres).");
+
             reqDb.idProducto = requerimiento.idProducto;
-            reqDb.cantidadSugerida = requerimiento.cantidadSugerida;
+            reqDb.cantidadSugerida = sugerida;
             reqDb.cantidadRequerida = requerimiento.cantidadRequerida;
             reqDb.fechaRequerida = requerimiento.fechaRequerida;
             reqDb.prioridad = requerimiento.prioridad;
@@ -254,7 +286,7 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(o =>
                     o.proveedor!.razonSocial.Contains(filtro) ||
                     o.usuario!.nombreUsuario.Contains(filtro) ||
@@ -313,6 +345,21 @@ namespace AppWeb.Services
                     {
                         await transaction.RollbackAsync();
                         return (false, "La cantidad de cada producto debe ser mayor a 0.", null);
+                    }
+
+                    // La orden atiende un requerimiento concreto: solo puede llevar su producto
+                    if (det.idProducto != req.idProducto)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, $"La orden de compra solo puede incluir el producto del requerimiento #{req.idRequerimiento}.", null);
+                    }
+
+                    // No se compra más de lo que se pidió en el requerimiento (ni más del tope por línea)
+                    int cantidadMaxima = Math.Min(req.cantidadRequerida, LimitesNegocio.CantidadMaximaPorLinea);
+                    if (det.cantidad > cantidadMaxima)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, $"La cantidad ({det.cantidad}) no puede superar la cantidad requerida en el requerimiento #{req.idRequerimiento} ({req.cantidadRequerida}).", null);
                     }
                     if (det.precioUnitario < 0)
                     {
@@ -376,6 +423,10 @@ namespace AppWeb.Services
             if (orden.estado == "Emitida" && nuevoEstado == "Emitida")
                 return (false, $"La orden de compra #{orden.idOrdenCompra} ya se encuentra emitida.");
 
+            // Con una entrega parcial ya registrada, anular dejaría stock ingresado sin orden válida
+            if (nuevoEstado == "Anulada" && await _ingresoRepo.Query().AnyAsync(i => i.idOrdenCompra == orden.idOrdenCompra))
+                return (false, $"La orden de compra #{orden.idOrdenCompra} ya tiene mercadería ingresada y no puede anularse.");
+
             orden.estado = nuevoEstado;
             _ordenRepo.Update(orden);
             await _ordenRepo.SaveChangesAsync();
@@ -415,7 +466,7 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(i =>
                     i.proveedor!.razonSocial.Contains(filtro) ||
                     i.observaciones.Contains(filtro) ||
@@ -477,6 +528,14 @@ namespace AppWeb.Services
                     .GroupBy(d => d.idProducto)
                     .ToDictionary(g => g.Key, g => g.Sum(x => x.cantidad));
 
+                // Lo que ya se recibió o rechazó en ingresos anteriores de esta misma orden (entregas parciales)
+                var yaIngresadoPorProducto = await _ingresoRepo.Query()
+                    .Where(i => i.idOrdenCompra == ordenDb.idOrdenCompra)
+                    .SelectMany(i => i.DetalleIngresos)
+                    .GroupBy(d => d.idProducto)
+                    .Select(g => new { idProducto = g.Key, total = g.Sum(x => x.cantidadRecibida + x.cantidadRechazada) })
+                    .ToDictionaryAsync(x => x.idProducto, x => x.total);
+
                 var ahora = ValidationHelper.AhoraPeru();
                 foreach (var det in detalles)
                 {
@@ -492,16 +551,31 @@ namespace AppWeb.Services
                         return (false, "Las cantidades recibidas, rechazadas y el costo unitario no pueden ser negativos.", null);
                     }
 
+                    // El costo se copia al producto (precioCosto), así que no puede ser 0 ni absurdo
+                    if (det.costoUnitario < (decimal)LimitesNegocio.PrecioMinimo || det.costoUnitario > (decimal)LimitesNegocio.PrecioMaximo)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, $"El costo unitario debe estar entre S/ {LimitesNegocio.PrecioMinimo:N2} y S/ {LimitesNegocio.PrecioMaximo:N2}.", null);
+                    }
+
+                    if (!ValidationHelper.TieneMaximoDecimales(det.costoUnitario))
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "El costo unitario admite como máximo 2 decimales.", null);
+                    }
+
                     if (det.cantidadRecibida + det.cantidadRechazada <= 0)
                     {
                         await transaction.RollbackAsync();
                         return (false, "Cada detalle debe registrar al menos una cantidad recibida o rechazada mayor a 0.", null);
                     }
 
-                    if (det.cantidadRecibida + det.cantidadRechazada > cantidadOrdenada)
+                    int yaIngresado = yaIngresadoPorProducto.GetValueOrDefault(det.idProducto);
+                    int pendiente = cantidadOrdenada - yaIngresado;
+                    if (det.cantidadRecibida + det.cantidadRechazada > pendiente)
                     {
                         await transaction.RollbackAsync();
-                        return (false, $"La suma de cantidad recibida y rechazada ({det.cantidadRecibida + det.cantidadRechazada}) supera la cantidad ordenada ({cantidadOrdenada}) para el producto #{det.idProducto}.", null);
+                        return (false, $"La suma de cantidad recibida y rechazada ({det.cantidadRecibida + det.cantidadRechazada}) supera lo pendiente por recibir ({pendiente} de {cantidadOrdenada}) para el producto #{det.idProducto}.", null);
                     }
 
                     var producto = await _productoRepo.GetByIdAsync(det.idProducto);
@@ -543,8 +617,17 @@ namespace AppWeb.Services
 
                 await _ingresoRepo.AddAsync(ingreso);
 
-                ordenDb.estado = "Recibida";
-                _ordenRepo.Update(ordenDb);
+                // Una entrega parcial deja la orden abierta para el siguiente ingreso;
+                // solo pasa a "Recibida" cuando se completó todo lo ordenado de cada producto.
+                bool ordenCompleta = ordenadosPorProducto.All(kvp =>
+                    yaIngresadoPorProducto.GetValueOrDefault(kvp.Key)
+                    + detalles.Where(d => d.idProducto == kvp.Key).Sum(d => d.cantidadRecibida + d.cantidadRechazada)
+                    >= kvp.Value);
+                if (ordenCompleta)
+                {
+                    ordenDb.estado = "Recibida";
+                    _ordenRepo.Update(ordenDb);
+                }
 
                 await _ingresoRepo.SaveChangesAsync();
                 await transaction.CommitAsync();

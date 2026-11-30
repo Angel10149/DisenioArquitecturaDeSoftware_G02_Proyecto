@@ -125,15 +125,16 @@ namespace AppWeb.Controllers
                 }
 
                 Usuario? usuario = await _usuarioService.ObtenerPorCorreoAsync(loginVM.correo);
+                // Mismo mensaje para correo inexistente y contraseña incorrecta: no revela cuál de los dos falló
                 if (usuario == null || usuario.Rol == null)
                 {
-                    ViewData["Mensaje"] = "No se encontraron usuarios";
+                    ViewData["Mensaje"] = "Correo o contraseña incorrectos";
                     return View(loginVM);
                 }
 
                 if (!_usuarioService.VerificarPassword(usuario, loginVM.password, out bool requiereRehash))
                 {
-                    ViewData["Mensaje"] = "No se encontraron usuarios";
+                    ViewData["Mensaje"] = "Correo o contraseña incorrectos";
                     return View(loginVM);
                 }
 
@@ -340,6 +341,13 @@ namespace AppWeb.Controllers
                 if (rolDestino == null)
                 {
                     ViewData["Error"] = "El rol seleccionado no es válido";
+                    return View(usuario);
+                }
+
+                // Igual que en Registro: no se puede convertir en Administrador a un usuario que no lo es
+                if (rolDestino.nameRol == RolAdministrador && usuario.Rol?.nameRol != RolAdministrador)
+                {
+                    ViewData["Error"] = "No se puede asignar el rol Administrador desde la edición de usuarios";
                     return View(usuario);
                 }
 

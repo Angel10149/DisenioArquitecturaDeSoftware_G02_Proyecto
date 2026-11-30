@@ -1,5 +1,6 @@
 using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
@@ -107,7 +108,8 @@ namespace AppWeb.Controllers
                 return Json(Array.Empty<object>());
             }
 
-            string filtro = q.Trim();
+            // Recorta el texto para que un término muy largo no provoque una SqlException en el LIKE
+            string filtro = ValidationHelper.NormalizarBusqueda(q);
             var resultados = new List<object>();
 
             bool puedeVerProductos = User.IsInRole("Administrador") || User.IsInRole("Encargado de Inventario") || User.IsInRole("Socio");

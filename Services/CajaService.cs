@@ -46,10 +46,10 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(p =>
                     p.venta!.cliente!.nombres.Contains(filtro) ||
-                    p.venta!.cliente!.razonSocial.Contains(filtro) ||
+                    p.venta!.cliente!.razonSocial!.Contains(filtro) ||
                     p.venta!.cliente!.numeroDocumento.Contains(filtro) ||
                     p.idVenta.ToString() == filtro ||
                     p.idPago.ToString() == filtro);
@@ -141,6 +141,16 @@ namespace AppWeb.Services
 
                 if (montoRecibido < venta.total)
                     return new CobroResultado(false, $"El monto recibido (S/ {montoRecibido:N2}) no puede ser menor al total de la venta (S/ {venta.total:N2})", null, null);
+
+                if (!ValidationHelper.TieneMaximoDecimales(montoRecibido))
+                    return new CobroResultado(false, "El monto recibido admite como máximo 2 decimales", null, null);
+
+                // Solo el efectivo puede dar vuelto. Con tarjeta, transferencia o Yape/Plin se cobra el monto exacto.
+                if (metodoNormalizado != "Efectivo" && montoRecibido != venta.total)
+                    return new CobroResultado(false, $"Con {metodoNormalizado} el monto recibido debe ser exactamente el total de la venta (S/ {venta.total:N2}); no se da vuelto", null, null);
+
+                if (montoRecibido > LimitesNegocio.MontoRecibidoMaximo)
+                    return new CobroResultado(false, $"El monto recibido no puede superar S/ {LimitesNegocio.MontoRecibidoMaximo:N2}", null, null);
 
                 // Validaciones tributarias SUNAT diferenciadas entre Factura y Boleta
                 var cliente = venta.cliente;

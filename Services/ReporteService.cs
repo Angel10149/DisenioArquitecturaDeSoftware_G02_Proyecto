@@ -170,7 +170,7 @@ namespace AppWeb.Services
         public async Task<IEnumerable<Cliente>> BuscarClientesRapidoAsync(string filtro, int limite)
         {
             return await _clienteRepo.Query()
-                .Where(c => c.estado && (c.nombres.Contains(filtro) || c.razonSocial.Contains(filtro) || c.numeroDocumento.Contains(filtro)))
+                .Where(c => c.estado && (c.nombres.Contains(filtro) || c.razonSocial!.Contains(filtro) || c.numeroDocumento.Contains(filtro)))
                 .OrderBy(c => c.nombres)
                 .Take(limite)
                 .ToListAsync();
@@ -180,7 +180,7 @@ namespace AppWeb.Services
         {
             return await _ventaRepo.Query()
                 .Include(v => v.cliente)
-                .Where(v => v.idVenta.ToString() == filtro || v.cliente!.nombres.Contains(filtro) || v.cliente!.razonSocial.Contains(filtro))
+                .Where(v => v.idVenta.ToString() == filtro || v.cliente!.nombres.Contains(filtro) || v.cliente!.razonSocial!.Contains(filtro))
                 .OrderByDescending(v => v.idVenta)
                 .Take(limite)
                 .ToListAsync();

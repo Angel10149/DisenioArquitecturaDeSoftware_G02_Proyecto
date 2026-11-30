@@ -60,8 +60,11 @@ namespace AppWeb.Services
 
         public async Task<IEnumerable<Rol>> ObtenerRolesEdicionAsync(int idRolActual)
         {
+            // El rol Administrador solo aparece si el usuario ya lo tiene: igual que en Registro,
+            // desde Editar no se puede ascender a otro usuario a Administrador.
             return await _rolRepo.Query()
-                .Where(r => r.estado || r.idRol == idRolActual)
+                .Where(r => (r.estado || r.idRol == idRolActual)
+                            && (r.nameRol != RolAdministrador || r.idRol == idRolActual))
                 .ToListAsync();
         }
 

@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -80,6 +81,13 @@ namespace AppWeb.Controllers
                     return View();
                 }
 
+                // Si las listas no tienen el mismo tamaño, alguna fila llegó incompleta: antes se descartaba sin avisar
+                if (!ValidationHelper.ListasAlineadas(idProductos, cantidades, preciosUnitarios))
+                {
+                    ViewData["Error"] = "Los datos del detalle llegaron incompletos: cada fila debe tener producto, cantidad y precio. Vuelva a cargar el formulario.";
+                    return View();
+                }
+
                 var detalles = new List<DetalleOrdenCompra>();
                 if (idProductos != null && cantidades != null && preciosUnitarios != null)
                 {
@@ -103,6 +111,12 @@ namespace AppWeb.Controllers
                         if (cant <= 0)
                         {
                             ViewData["Error"] = "La cantidad de cada producto debe ser mayor a 0";
+                            return View();
+                        }
+
+                        if (cant > LimitesNegocio.CantidadMaximaPorLinea)
+                        {
+                            ViewData["Error"] = $"La cantidad de cada producto no puede superar las {LimitesNegocio.CantidadMaximaPorLinea:N0} unidades";
                             return View();
                         }
 

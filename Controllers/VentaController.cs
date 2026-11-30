@@ -1,5 +1,6 @@
 ﻿using AppWeb.Models;
 using AppWeb.Services;
+using AppWeb.Validations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -75,6 +76,20 @@ namespace AppWeb.Controllers
                     return View();
                 }
 
+                // Un valor que no es true/false en "Aplicar IGV" se trataba como false sin avisar
+                if (ModelState.TryGetValue(nameof(aplicarIgv), out var estadoIgv) && estadoIgv.Errors.Count > 0)
+                {
+                    ViewData["Error"] = "El valor de 'Aplicar IGV' no es válido.";
+                    return View();
+                }
+
+                // Si las listas no tienen el mismo tamaño, alguna fila llegó incompleta: antes se descartaba sin avisar
+                if (!ValidationHelper.ListasAlineadas(idProductos, cantidades, preciosUnitarios, descuentos))
+                {
+                    ViewData["Error"] = "Los datos del detalle llegaron incompletos: cada fila debe tener producto, cantidad y precio. Vuelva a cargar el formulario.";
+                    return View();
+                }
+
                 var detalles = new List<DetalleVenta>();
                 if (idProductos != null && cantidades != null && preciosUnitarios != null)
                 {
@@ -100,9 +115,19 @@ namespace AppWeb.Controllers
                             ViewData["Error"] = $"La cantidad para el producto seleccionado debe ser mayor a 0.";
                             return View();
                         }
+                        if (cant > LimitesNegocio.CantidadMaximaPorLinea)
+                        {
+                            ViewData["Error"] = $"La cantidad de cada producto no puede superar las {LimitesNegocio.CantidadMaximaPorLinea:N0} unidades.";
+                            return View();
+                        }
                         if (precio < 0 || desc < 0)
                         {
                             ViewData["Error"] = $"El precio unitario y el descuento no pueden ser negativos.";
+                            return View();
+                        }
+                        if (!ValidationHelper.TieneMaximoDecimales(desc))
+                        {
+                            ViewData["Error"] = "El descuento admite como máximo 2 decimales.";
                             return View();
                         }
 

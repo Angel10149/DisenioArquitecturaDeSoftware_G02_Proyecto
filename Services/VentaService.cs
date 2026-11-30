@@ -59,10 +59,10 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(v =>
                     v.cliente!.nombres.Contains(filtro) ||
-                    v.cliente!.razonSocial.Contains(filtro) ||
+                    v.cliente!.razonSocial!.Contains(filtro) ||
                     v.cliente!.numeroDocumento.Contains(filtro) ||
                     v.usuario!.nombreUsuario.Contains(filtro) ||
                     v.idVenta.ToString() == filtro);
@@ -308,10 +308,10 @@ namespace AppWeb.Services
             var query = _clienteRepo.Query().AsNoTracking().Include(c => c.Ventas).AsQueryable();
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(c =>
                     c.nombres.Contains(filtro) ||
-                    c.razonSocial.Contains(filtro) ||
+                    c.razonSocial!.Contains(filtro) ||
                     c.numeroDocumento.Contains(filtro) ||
                     c.email.Contains(filtro));
             }
@@ -332,7 +332,8 @@ namespace AppWeb.Services
             cliente.tipoDocumento = cliente.tipoDocumento.Trim();
             cliente.numeroDocumento = cliente.numeroDocumento.Trim();
             cliente.nombres = cliente.nombres.Trim();
-            cliente.razonSocial = cliente.razonSocial.Trim();
+            // Con DNI, CE o Pasaporte la razón social puede venir vacía; la columna es NOT NULL, así que se guarda ""
+            cliente.razonSocial = cliente.razonSocial?.Trim() ?? string.Empty;
             cliente.telefono = cliente.telefono.Trim();
             cliente.direccion = cliente.direccion.Trim();
             cliente.email = cliente.email.Trim();
@@ -349,7 +350,7 @@ namespace AppWeb.Services
             clienteDb.tipoDocumento = cliente.tipoDocumento.Trim();
             clienteDb.numeroDocumento = cliente.numeroDocumento.Trim();
             clienteDb.nombres = cliente.nombres.Trim();
-            clienteDb.razonSocial = cliente.razonSocial.Trim();
+            clienteDb.razonSocial = cliente.razonSocial?.Trim() ?? string.Empty;
             clienteDb.telefono = cliente.telefono.Trim();
             clienteDb.direccion = cliente.direccion.Trim();
             clienteDb.email = cliente.email.Trim();
@@ -385,10 +386,10 @@ namespace AppWeb.Services
 
             if (!string.IsNullOrWhiteSpace(buscar))
             {
-                string filtro = buscar.Trim();
+                string filtro = ValidationHelper.NormalizarBusqueda(buscar);
                 query = query.Where(c =>
                     c.cliente!.nombres.Contains(filtro) ||
-                    c.cliente!.razonSocial.Contains(filtro) ||
+                    c.cliente!.razonSocial!.Contains(filtro) ||
                     c.cliente!.numeroDocumento.Contains(filtro) ||
                     c.usuario!.nombreUsuario.Contains(filtro) ||
                     c.idCotizacion.ToString() == filtro);
@@ -445,6 +446,14 @@ namespace AppWeb.Services
                 // ING-01 (confirmado): Precio negociable con margen mínimo >= precioCosto
                 if (det.precioUnitario < producto.precioCosto)
                     return new VentaOperacionResultado(false, $"El precio negociado para '{producto.nombre}' (S/ {det.precioUnitario:N2}) no puede ser menor al costo (S/ {producto.precioCosto:N2}).", null);
+
+                // La negociación va del costo al precio de lista. Sin este tope se aceptaban precios absurdos,
+                // y la venta generada desde la cotización respeta el precio cotizado.
+                if (det.precioUnitario > producto.precioVenta)
+                    return new VentaOperacionResultado(false, $"El precio negociado para '{producto.nombre}' (S/ {det.precioUnitario:N2}) no puede ser mayor al precio de lista (S/ {producto.precioVenta:N2}).", null);
+
+                if (det.cantidad > LimitesNegocio.CantidadMaximaPorLinea)
+                    return new VentaOperacionResultado(false, $"La cantidad de '{producto.nombre}' no puede superar las {LimitesNegocio.CantidadMaximaPorLinea:N0} unidades.", null);
 
                 decimal bruto = Math.Round(det.cantidad * det.precioUnitario, 2);
                 if (det.descuento > bruto)

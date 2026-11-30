@@ -73,6 +73,13 @@ namespace AppWeb.Controllers
                     return View();
                 }
 
+                // Si las listas no tienen el mismo tamaño, alguna fila llegó incompleta: antes se descartaba sin avisar
+                if (!ValidationHelper.ListasAlineadas(idProductos, cantidades, preciosUnitarios, descuentos))
+                {
+                    ViewData["Error"] = "Los datos del detalle llegaron incompletos: cada fila debe tener producto, cantidad y precio. Vuelva a cargar el formulario.";
+                    return View();
+                }
+
                 var detalles = new List<DetalleCotizacion>();
                 if (idProductos != null && cantidades != null && preciosUnitarios != null)
                 {
@@ -98,9 +105,19 @@ namespace AppWeb.Controllers
                             ViewData["Error"] = "La cantidad de cada producto debe ser mayor a 0.";
                             return View();
                         }
+                        if (cant > LimitesNegocio.CantidadMaximaPorLinea)
+                        {
+                            ViewData["Error"] = $"La cantidad de cada producto no puede superar las {LimitesNegocio.CantidadMaximaPorLinea:N0} unidades.";
+                            return View();
+                        }
                         if (precio <= 0 || desc < 0)
                         {
                             ViewData["Error"] = "El precio unitario debe ser mayor a 0 y el descuento no puede ser negativo.";
+                            return View();
+                        }
+                        if (!ValidationHelper.TieneMaximoDecimales(precio) || !ValidationHelper.TieneMaximoDecimales(desc))
+                        {
+                            ViewData["Error"] = "El precio unitario y el descuento admiten como máximo 2 decimales.";
                             return View();
                         }
 

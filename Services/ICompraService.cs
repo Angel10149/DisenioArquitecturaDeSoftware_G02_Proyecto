@@ -21,6 +21,8 @@ namespace AppWeb.Services
         Task<IEnumerable<RequerimientoCompra>> ListarRequerimientosFiltradosAsync(string? buscar, string? estado);
         Task<RequerimientoCompra?> ObtenerRequerimientoPorIdAsync(int id);
         Task CrearRequerimientoAsync(RequerimientoCompra requerimiento);
+        int CalcularCantidadSugerida(Producto producto);
+        Task<bool> ExisteRequerimientoAbiertoAsync(int idProducto, int? excluirId = null);
         Task<(bool Ok, string? Error)> ActualizarRequerimientoAsync(int id, RequerimientoCompra requerimiento);
         Task<(bool Ok, string? Error)> CambiarEstadoRequerimientoAsync(int id, string nuevoEstado);
 
