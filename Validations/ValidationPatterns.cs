@@ -47,8 +47,14 @@
         /// <summary>Serie de factura en formato F001</summary>
         public const string SerieFactura = @"^F[0-9]{3}$";
 
-        /// <summary>URL absoluta http(s)://... o ruta local en /pictures/...</summary>
-        public const string LogoRutaOUrl = @"^(https?://.+|/pictures/.+)$";
+        /// <summary>Monedas que ofrece el sistema en Configuración (las mismas del desplegable)</summary>
+        public const string MonedaPermitida = @"^(PEN|USD)$";
+
+        /// <summary>
+        /// URL absoluta http(s)://... o ruta local en /pictures/..., sin espacios, comillas ni "&lt;&gt;",
+        /// y sin ".." en la ruta local (evita rutas como /pictures/../../appsettings.json)
+        /// </summary>
+        public const string LogoRutaOUrl = @"^(https?://[^\s""'<>]+|/pictures/(?!.*\.\.)[^\s""'<>]+)$";
 
         /// <summary>Prioridad permitida en requerimientos de compra</summary>
         public const string PrioridadRequerimiento = @"^(Baja|Media|Alta)$";

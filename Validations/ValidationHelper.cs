@@ -276,6 +276,37 @@ namespace AppWeb.Validations
         }
 
         /// <summary>
+        /// Limpia el texto de un buscador: quita espacios y lo recorta al largo máximo permitido.
+        /// Sin el recorte, un texto más largo que la columna provoca una SqlException en la consulta LIKE.
+        /// </summary>
+        public static string NormalizarBusqueda(string? texto)
+        {
+            var limpio = texto?.Trim() ?? string.Empty;
+            return limpio.Length > LimitesNegocio.LongitudMaximaBusqueda
+                ? limpio[..LimitesNegocio.LongitudMaximaBusqueda]
+                : limpio;
+        }
+
+        /// <summary>
+        /// Indica si las listas paralelas de un detalle (productos, cantidades, precios...) tienen el mismo tamaño.
+        /// Las listas nulas se ignoran. Si los tamaños no coinciden, alguna fila llegó incompleta y no debe
+        /// descartarse en silencio.
+        /// </summary>
+        public static bool ListasAlineadas(params System.Collections.ICollection?[] listas)
+        {
+            var tamanos = listas.Where(l => l != null).Select(l => l!.Count).Distinct().Count();
+            return tamanos <= 1;
+        }
+
+        /// <summary>
+        /// Indica si un monto tiene como máximo la cantidad de decimales indicada (por defecto 2, como la moneda).
+        /// </summary>
+        public static bool TieneMaximoDecimales(decimal valor, int decimales = LimitesNegocio.DecimalesMonetarios)
+        {
+            return decimal.Round(valor, decimales) == valor;
+        }
+
+        /// <summary>
         /// Valida un documento de identidad peruano según su tipo (DNI, RUC, CE, Pasaporte)
         /// </summary>
         public static bool EsDocumentoValido(string? tipoDocumento, string? numeroDocumento)

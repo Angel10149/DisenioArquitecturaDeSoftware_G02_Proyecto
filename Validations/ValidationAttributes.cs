@@ -198,6 +198,31 @@ namespace AppWeb.Validations
     }
 
     /// <summary>
+    /// Valida que un monto decimal no tenga más decimales de los permitidos (por defecto 2, como la moneda).
+    /// Evita precios como 10,555 que la base de datos redondearía sin avisar.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
+    public sealed class DecimalesMaximosAttribute : ValidationAttribute
+    {
+        public int Decimales { get; }
+
+        public DecimalesMaximosAttribute(int decimales = LimitesNegocio.DecimalesMonetarios)
+        {
+            Decimales = decimales;
+            ErrorMessage = "El campo {0} admite como máximo {1} decimales";
+        }
+
+        public override string FormatErrorMessage(string name) =>
+            string.Format(ErrorMessageString, name, Decimales);
+
+        public override bool IsValid(object? value)
+        {
+            if (value == null) return true;
+            return value is decimal d && ValidationHelper.TieneMaximoDecimales(d, Decimales);
+        }
+    }
+
+    /// <summary>
     /// Valida una URL http(s)://... o una ruta local dentro de /pictures/...
     /// </summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
