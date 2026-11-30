@@ -10,26 +10,36 @@ namespace AppWeb.Models
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int idCliente { get; set; }
 
-        [CampoObligatorio, StringLength(20)]
+        [Display(Name = "tipo de documento")]
+        [CampoObligatorio, StringLength(20, ErrorMessage = "El {0} no puede exceder los {1} caracteres")]
         [RegularExpression(ValidationPatterns.TipoDocumentoCliente, ErrorMessage = "El tipo de documento debe ser DNI, RUC, CE o Pasaporte")]
         public String tipoDocumento { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(20)]
+        [Display(Name = "número de documento")]
+        [CampoObligatorio, StringLength(20, ErrorMessage = "El {0} no puede exceder los {1} caracteres")]
         public String numeroDocumento { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(100), SoloLetras(permitirPunto: true)]
+        [Display(Name = "nombres")]
+        [CampoObligatorio, StringLength(100, ErrorMessage = "Los {0} no pueden exceder los {1} caracteres"), SoloLetras(permitirPunto: true)]
         public String nombres { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(150), RazonSocial]
-        public String razonSocial { get; set; } = String.Empty;
+        // La razón social solo es obligatoria para clientes con RUC (se valida en Validate).
+        // Es anulable en C# para que el formulario acepte el campo vacío con DNI, CE o Pasaporte;
+        // la columna sigue siendo NOT NULL (ver AppDbContext) y el controlador guarda "" en lugar de null.
+        [Display(Name = "razón social")]
+        [StringLength(150, ErrorMessage = "La {0} no puede exceder los {1} caracteres"), RazonSocial]
+        public String? razonSocial { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(20), TelefonoPeruano]
+        [Display(Name = "teléfono")]
+        [CampoObligatorio, StringLength(20, ErrorMessage = "El {0} no puede exceder los {1} caracteres"), TelefonoPeruano]
         public string telefono { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(255)]
+        [Display(Name = "dirección")]
+        [CampoObligatorio, StringLength(255, ErrorMessage = "La {0} no puede exceder los {1} caracteres"), DireccionValida]
         public String direccion { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(100), CorreoElectronico]
+        [Display(Name = "correo electrónico")]
+        [CampoObligatorio, StringLength(100, ErrorMessage = "El {0} no puede exceder los {1} caracteres"), CorreoElectronico]
         public String email { get; set; } = String.Empty;
 
         [Required]
@@ -47,10 +57,11 @@ namespace AppWeb.Models
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             var doc = numeroDocumento?.Trim() ?? string.Empty;
-            if (tipoDocumento == "DNI" && !Regex.IsMatch(doc, ValidationPatterns.Dni))
+            // EsDocumentoValido además rechaza DNI con todos los dígitos iguales (00000000, 11111111...)
+            if (tipoDocumento == "DNI" && !ValidationHelper.EsDocumentoValido("DNI", doc))
             {
                 yield return new ValidationResult(
-                    "El DNI debe contener exactamente 8 dígitos numéricos",
+                    "El DNI debe contener exactamente 8 dígitos numéricos y no puede tener todos los dígitos iguales",
                     new[] { nameof(numeroDocumento) });
             }
             else if (tipoDocumento == "RUC" && !ValidationHelper.EsRucPeruanoValido(doc))
@@ -64,6 +75,14 @@ namespace AppWeb.Models
                 yield return new ValidationResult(
                     $"El {tipoDocumento} debe tener entre 6 y 20 caracteres alfanuméricos",
                     new[] { nameof(numeroDocumento) });
+            }
+
+            // Con RUC la razón social es obligatoria (se usa en la factura); con DNI, CE o Pasaporte es opcional
+            if (tipoDocumento == "RUC" && string.IsNullOrWhiteSpace(razonSocial))
+            {
+                yield return new ValidationResult(
+                    "La razón social es obligatoria para clientes con RUC",
+                    new[] { nameof(razonSocial) });
             }
         }
     }

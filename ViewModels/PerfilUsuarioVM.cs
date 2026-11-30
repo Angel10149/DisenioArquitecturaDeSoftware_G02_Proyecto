@@ -6,7 +6,7 @@ namespace AppWeb.ViewModels
     public class PerfilUsuarioVM
     {
         [CampoObligatorio(ErrorMessage = "El nombre de usuario es obligatorio.")]
-        [StringLength(50, ErrorMessage = "El nombre de usuario no puede exceder los 50 caracteres")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "El nombre de usuario debe tener entre 2 y 50 caracteres")]
         [SoloLetras(ErrorMessage = "El nombre solo puede contener letras y espacios")]
         public string nombreUsuario { get; set; } = string.Empty;
 

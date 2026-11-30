@@ -9,11 +9,13 @@ namespace AppWeb.Models
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int idUnidadMedida { get; set; }
 
-        [CampoObligatorio, StringLength(50)]
+        [Display(Name = "nombre")]
+        [CampoObligatorio, StringLength(50, MinimumLength = 2, ErrorMessage = "El {0} debe tener entre {2} y {1} caracteres")]
         [SoloLetras(ErrorMessage = "El nombre solo puede contener letras y espacios")]
         public string nombre { get; set; } = string.Empty;
 
-        [CampoObligatorio, StringLength(10)]
+        [Display(Name = "abreviatura")]
+        [CampoObligatorio, StringLength(10, ErrorMessage = "La {0} no puede exceder los {1} caracteres")]
         [RegularExpression(ValidationPatterns.AbreviaturaUnidad,
             ErrorMessage = "La abreviatura debe incluir letras y solo puede contener letras o números (ej. UNI, KG, M2)")]
         public string abreviatura { get; set; } = string.Empty;

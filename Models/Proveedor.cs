@@ -9,23 +9,29 @@ namespace AppWeb.Models
         [Key, DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int idProveedor { get; set; }
 
-        [CampoObligatorio, StringLength(11), RucPeruano]
+        [Display(Name = "RUC")]
+        [CampoObligatorio, StringLength(11, ErrorMessage = "El {0} no puede exceder los {1} caracteres"), RucPeruano]
         public string ruc { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(150), RazonSocial]
+        [Display(Name = "razón social")]
+        [CampoObligatorio, StringLength(150, ErrorMessage = "La {0} no puede exceder los {1} caracteres"), RazonSocial]
         public string razonSocial { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(100)]
+        [Display(Name = "contacto")]
+        [CampoObligatorio, StringLength(100, ErrorMessage = "El {0} no puede exceder los {1} caracteres")]
         [SoloLetras(permitirPunto: true, ErrorMessage = "El contacto solo puede contener letras y espacios")]
         public string contacto { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(20), TelefonoPeruano]
+        [Display(Name = "teléfono")]
+        [CampoObligatorio, StringLength(20, ErrorMessage = "El {0} no puede exceder los {1} caracteres"), TelefonoPeruano]
         public string telefono { get; set; } = String.Empty;
 
-        [CampoObligatorio(ErrorMessage = "La dirección es obligatoria"), StringLength(255), DireccionValida]
+        [Display(Name = "dirección")]
+        [CampoObligatorio(ErrorMessage = "La dirección es obligatoria"), StringLength(255, ErrorMessage = "La {0} no puede exceder los {1} caracteres"), DireccionValida]
         public string direccion { get; set; } = String.Empty;
 
-        [CampoObligatorio, StringLength(100), CorreoElectronico]
+        [Display(Name = "correo electrónico")]
+        [CampoObligatorio, StringLength(100, ErrorMessage = "El {0} no puede exceder los {1} caracteres"), CorreoElectronico]
         public string email { get; set; } = String.Empty;
 
         [Required]

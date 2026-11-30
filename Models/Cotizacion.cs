@@ -15,7 +15,7 @@ namespace AppWeb.Models
         [CampoObligatorio, StringLength(30)]
         public string estado { get; set; } = "Pendiente";
 
-        [StringLength(255)]
+        [StringLength(255, ErrorMessage = "Las observaciones no pueden exceder los {1} caracteres")]
         public string observaciones { get; set; } = "Sin observaciones";
 
         [Required, Column(TypeName = "decimal(18, 2)")]

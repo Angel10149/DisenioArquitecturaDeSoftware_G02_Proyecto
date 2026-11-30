@@ -18,24 +18,30 @@ namespace AppWeb.Models
         [TextoSignificativo(MinLongitud = 2, MinLetras = 2, ErrorMessage = "Ingrese un nombre de producto descriptivo válido, sin secuencias repetitivas ni aleatorias")]
         public string nombre { get; set; } = string.Empty;
 
-        [StringLength(255)]
+        [StringLength(255, ErrorMessage = "La descripción no puede exceder los {1} caracteres")]
         [TextoSignificativo(MinLongitud = 5, MinLetras = 4, PermitirVacio = true, ErrorMessage = "Si ingresa una descripción, debe contener al menos 5 caracteres con texto legible")]
         public string? descripcion { get; set; }
 
         [Required]
         [NumeroNoNegativo(ErrorMessage = "El stock actual no puede ser negativo")]
+        [Range(0, LimitesNegocio.StockMaximo, ErrorMessage = "El stock actual debe estar entre {1} y {2} unidades")]
         public int stockActual { get; set; }
 
         [Required]
         [NumeroNoNegativo(ErrorMessage = "El stock mínimo no puede ser negativo")]
+        [Range(0, LimitesNegocio.StockMaximo, ErrorMessage = "El stock mínimo debe estar entre {1} y {2} unidades")]
         public int stockMinimo { get; set; }
 
         [Required, Column(TypeName = "decimal(18, 2)")]
         [NumeroNoNegativo(ErrorMessage = "El precio de costo no puede ser negativo")]
+        [Range(LimitesNegocio.PrecioMinimo, LimitesNegocio.PrecioMaximo, ErrorMessage = "El precio de costo debe estar entre S/ {1} y S/ {2}")]
+        [DecimalesMaximos(ErrorMessage = "El precio de costo admite como máximo {1} decimales")]
         public decimal precioCosto { get; set; }
 
         [Required, Column(TypeName = "decimal(18, 2)")]
         [NumeroNoNegativo(ErrorMessage = "El precio de venta no puede ser negativo")]
+        [Range(LimitesNegocio.PrecioMinimo, LimitesNegocio.PrecioMaximo, ErrorMessage = "El precio de venta debe estar entre S/ {1} y S/ {2}")]
+        [DecimalesMaximos(ErrorMessage = "El precio de venta admite como máximo {1} decimales")]
         public decimal precioVenta { get; set; }
 
         [Required]

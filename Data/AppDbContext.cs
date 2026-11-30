@@ -223,6 +223,12 @@ namespace AppWeb.Data
                 .HasIndex(c => c.numeroDocumento)
                 .IsUnique();
 
+            // razonSocial es anulable en C# (opcional para DNI, CE y Pasaporte), pero la columna se mantiene
+            // NOT NULL: el controlador guarda "" cuando viene vacía. Así no hace falta una migración.
+            modelBuilder.Entity<Cliente>()
+                .Property(c => c.razonSocial)
+                .IsRequired();
+
             modelBuilder.Entity<Proveedor>()
                 .HasIndex(p => p.ruc)
                 .IsUnique();
