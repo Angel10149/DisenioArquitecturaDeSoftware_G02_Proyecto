@@ -522,8 +522,8 @@ namespace AppWeb.Migrations
 
                     b.Property<string>("codigoBarras")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("descripcion")
                         .HasMaxLength(255)
