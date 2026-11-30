@@ -21,6 +21,11 @@
     var donutStyle = gradienteParts.Any()
         ? $"background: conic-gradient({string.Join(", ", gradienteParts)});"
         : "background: conic-gradient(#e2e6ea 0% 100%);";
+
+    // Los montos de ventas y de caja solo los ven los roles que trabajan con ellos.
+    // Encargado de Inventario y Encargado de Compras ven inventario, alertas y productos más vendidos.
+    bool verMontosVentas = User.IsInRole("Administrador") || User.IsInRole("Socio") || User.IsInRole("Vendedor");
+    bool verMontosCaja = User.IsInRole("Administrador") || User.IsInRole("Socio") || User.IsInRole("Cajero");
 }
 
 <div id="viewDashboard" class="view-container active">
@@ -31,6 +36,8 @@
 
     <!-- TARJETAS DE MÉTRICAS -->
     <div class="cards-row">
+        @if (verMontosVentas)
+        {
         <div class="metric-card card-ventas">
             <div class="info">
                 <span class="label">Ventas de hoy</span>
@@ -38,6 +45,7 @@
             </div>
             <i class="fas fa-shopping-cart icon"></i>
         </div>
+        }
         <div class="metric-card card-inventario">
             <div class="info">
                 <span class="label">Inventario</span>
@@ -45,6 +53,8 @@
             </div>
             <i class="fas fa-cube icon"></i>
         </div>
+        @if (verMontosCaja)
+        {
         <div class="metric-card card-caja">
             <div class="info">
                 <span class="label">Caja hoy</span>
@@ -53,6 +63,7 @@
             </div>
             <i class="fas fa-box icon"></i>
         </div>
+        }
         <div class="metric-card card-alertas">
             <div class="info">
                 <span class="label">Alertas</span>
@@ -64,6 +75,8 @@
 
     <!-- FILA DE GRÁFICOS Y STOCK BAJO -->
     <div class="row-two-col">
+        @if (verMontosVentas)
+        {
         <div class="chart-box">
             <h3>Ventas (últimos 7 días)</h3>
             <div class="chart-wrapper">
@@ -85,6 +98,7 @@
                 </div>
             </div>
         </div>
+        }
         <div class="stock-box">
             <h3>Productos con stock bajo</h3>
             <div class="stock-list">
@@ -172,6 +186,8 @@
 
     <!-- FILA INFERIOR: VENTAS POR CATEGORÍA Y TOP PRODUCTOS -->
     <div class="row-bottom">
+        @if (verMontosVentas)
+        {
         <div class="pie-box">
             <h3>Ventas por categoría (Este mes)</h3>
             <div class="pie-container">
@@ -196,6 +212,7 @@
                 </div>
             </div>
         </div>
+        }
         <div class="top-box">
             <h3>Top productos más vendidos</h3>
             <div class="top-list">
