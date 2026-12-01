@@ -56,6 +56,13 @@ namespace AppWeb.Models
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
+            if (ValidationHelper.TieneEspacioInicial(numeroDocumento))
+            {
+                yield return new ValidationResult(
+                    "El número de documento no puede iniciar con espacios en blanco",
+                    new[] { nameof(numeroDocumento) });
+            }
+
             var doc = numeroDocumento?.Trim() ?? string.Empty;
             // EsDocumentoValido además rechaza DNI con todos los dígitos iguales (00000000, 11111111...)
             if (tipoDocumento == "DNI" && !ValidationHelper.EsDocumentoValido("DNI", doc))

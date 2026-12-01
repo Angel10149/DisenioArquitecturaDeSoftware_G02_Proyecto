@@ -437,5 +437,20 @@ namespace AppWeb.Tests
             };
             Assert.False(ValidationHelper.Validar(producto).EsValido);
         }
+
+        [Fact]
+        public void EspacioInicial_RechazaValoresConEspaciosAlInicio()
+        {
+            Assert.False(ValidationHelper.EsRucPeruanoValido(" 20100047218"));
+            Assert.False(ValidationHelper.EsDocumentoValido("DNI", " 72345678"));
+            Assert.False(ValidationHelper.EsTelefonoValido(" 956521578"));
+            Assert.False(ValidationHelper.EsCorreoValido(" usuario@dominio.com"));
+            Assert.False(ValidationHelper.EsCodigoProductoValido(" SKU-001"));
+            Assert.False(ValidationHelper.EsTextoSignificativo(" Cemento Sol", 3, 3));
+
+            var cliente = CrearClienteValido();
+            cliente.numeroDocumento = " 72345678";
+            Assert.False(ValidationHelper.Validar(cliente).EsValido);
+        }
     }
 }

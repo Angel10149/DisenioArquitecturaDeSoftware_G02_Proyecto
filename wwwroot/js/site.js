@@ -380,7 +380,11 @@
     function validarCampo(input, form) {
         const rule = input.dataset.valRule;
         if (!rule) return "";
-        const val = (input.value || "").trim();
+        const raw = input.value || "";
+        if (raw.length > 0 && /^\s/.test(raw)) {
+            return "No se permiten espacios al inicio.";
+        }
+        const val = raw.trim();
         const opcional = input.dataset.valOptional === "true";
 
         if (!val) {
@@ -520,9 +524,70 @@
         });
     }
 
+    function esCampoTextoSinEspacioInicial(el) {
+        if (!el) return false;
+        if (el.tagName === "TEXTAREA") return true;
+        if (el.tagName !== "INPUT") return false;
+        const tipo = (el.type || "text").toLowerCase();
+        return tipo === "text" || tipo === "email" || tipo === "tel" || tipo === "search" || tipo === "url";
+    }
+
+    function esCampoSinEspacios(el) {
+        if (!el) return false;
+        const rule = el.dataset ? (el.dataset.valRule || "") : "";
+        const name = (el.name || "").toLowerCase();
+        if (["ruc", "correo", "codigo-producto", "serie-boleta", "serie-factura"].includes(rule)) return true;
+        if (["ruc", "correo", "email", "numerodocumento", "codigobarras", "serieboleta", "seriefactura"].includes(name)) return true;
+        return false;
+    }
+
+    function initBloqueoEspaciosIniciales() {
+        document.addEventListener("keydown", function (e) {
+            const el = e.target;
+            if (!esCampoTextoSinEspacioInicial(el)) return;
+            if (e.key !== " " && e.code !== "Space") return;
+
+            if (esCampoSinEspacios(el)) {
+                e.preventDefault();
+                return;
+            }
+
+            const start = typeof el.selectionStart === "number" ? el.selectionStart : 0;
+            const antesDelCursor = (el.value || "").slice(0, start);
+            if (start === 0 || antesDelCursor.trim() === "") {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener("input", function (e) {
+            const el = e.target;
+            if (!esCampoTextoSinEspacioInicial(el)) return;
+            const original = el.value || "";
+            if (!original) return;
+
+            let limpio = esCampoSinEspacios(el)
+                ? original.replace(/\s+/g, "")
+                : original.replace(/^\s+/, "");
+
+            if (limpio !== original) {
+                const pos = typeof el.selectionStart === "number" ? el.selectionStart : limpio.length;
+                const diff = original.length - limpio.length;
+                el.value = limpio;
+                if (typeof el.setSelectionRange === "function") {
+                    const nuevaPos = Math.max(0, pos - diff);
+                    try { el.setSelectionRange(nuevaPos, nuevaPos); } catch (_) { }
+                }
+            }
+        }, true);
+    }
+
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initFormValidations);
+        document.addEventListener("DOMContentLoaded", function () {
+            initBloqueoEspaciosIniciales();
+            initFormValidations();
+        });
     } else {
+        initBloqueoEspaciosIniciales();
         initFormValidations();
     }
 })();

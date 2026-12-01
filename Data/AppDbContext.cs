@@ -274,6 +274,9 @@ namespace AppWeb.Data
             );
         }
 
+        private const string CorreoAdminPorDefecto = "administrador@gmail.com";
+        private const string PasswordAdminPorDefecto = "administrador123";
+
         /// <summary>
         /// Inicialización síncrona e idempotente del usuario Administrador predeterminado (UseSeeding)
         /// Los 6 roles base son administrados exclusivamente mediante HasData() en OnModelCreating()
@@ -285,11 +288,11 @@ namespace AppWeb.Data
             var correoAdminDefault = configuration["SeedAdmin:Email"]?.Trim();
             var passwordAdminDefault = configuration["SeedAdmin:Password"];
 
-            if (string.IsNullOrWhiteSpace(correoAdminDefault) || string.IsNullOrWhiteSpace(passwordAdminDefault))
-            {
-                logger?.LogWarning("Credenciales SeedAdmin:Email y/o SeedAdmin:Password no configuradas; se omite la creación del usuario Administrador predeterminado");
-                return;
-            }
+            if (string.IsNullOrWhiteSpace(correoAdminDefault))
+                correoAdminDefault = CorreoAdminPorDefecto;
+
+            if (string.IsNullOrWhiteSpace(passwordAdminDefault))
+                passwordAdminDefault = PasswordAdminPorDefecto;
 
             var rolAdmin = Roles.FirstOrDefault(r => r.nameRol == "Administrador");
             if (rolAdmin == null)
@@ -347,11 +350,11 @@ namespace AppWeb.Data
             var correoAdminDefault = configuration["SeedAdmin:Email"]?.Trim();
             var passwordAdminDefault = configuration["SeedAdmin:Password"];
 
-            if (string.IsNullOrWhiteSpace(correoAdminDefault) || string.IsNullOrWhiteSpace(passwordAdminDefault))
-            {
-                logger?.LogWarning("Credenciales SeedAdmin:Email y/o SeedAdmin:Password no configuradas; se omite la creación del usuario Administrador predeterminado");
-                return;
-            }
+            if (string.IsNullOrWhiteSpace(correoAdminDefault))
+                correoAdminDefault = CorreoAdminPorDefecto;
+
+            if (string.IsNullOrWhiteSpace(passwordAdminDefault))
+                passwordAdminDefault = PasswordAdminPorDefecto;
 
             var rolAdmin = await Roles.FirstOrDefaultAsync(r => r.nameRol == "Administrador", cancellationToken);
             if (rolAdmin == null)

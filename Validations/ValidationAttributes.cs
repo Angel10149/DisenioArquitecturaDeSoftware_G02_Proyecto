@@ -30,6 +30,7 @@ namespace AppWeb.Validations
         {
             if (value == null) return true;
             if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            if (ValidationHelper.TieneEspacioInicial(texto)) return false;
             var doc = texto.Trim();
             return Regex.IsMatch(doc, ValidationPatterns.Dni) && doc.Distinct().Count() > 1;
         }
@@ -110,6 +111,7 @@ namespace AppWeb.Validations
         {
             if (value == null) return true;
             if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            if (ValidationHelper.TieneEspacioInicial(texto)) return false;
             var valor = texto.Trim();
             return Regex.IsMatch(valor, _patron) && ValidationHelper.EsTextoSignificativo(valor, minLongitud: 3, minLetras: 3);
         }
@@ -130,6 +132,7 @@ namespace AppWeb.Validations
         {
             if (value == null) return true;
             if (value is not string texto || string.IsNullOrWhiteSpace(texto)) return true;
+            if (ValidationHelper.TieneEspacioInicial(texto)) return false;
             var valor = texto.Trim();
             return Regex.IsMatch(valor, ValidationPatterns.RazonSocial)
                 && ValidationHelper.EsTextoSignificativo(valor, minLongitud: 4, minLetras: 3);

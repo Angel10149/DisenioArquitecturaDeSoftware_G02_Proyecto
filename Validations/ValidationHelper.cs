@@ -69,11 +69,17 @@ namespace AppWeb.Validations
         public static DateOnly HoyPeru() => DateOnly.FromDateTime(AhoraPeru());
 
         /// <summary>
+        /// Indica si una cadena comienza con uno o más espacios en blanco (no permitido antes de dígitos o texto).
+        /// </summary>
+        public static bool TieneEspacioInicial(string? texto) =>
+            !string.IsNullOrEmpty(texto) && char.IsWhiteSpace(texto[0]);
+
+        /// <summary>
         /// Valida un RUC peruano conforme a las reglas oficiales de SUNAT (11 dígitos, prefijo válido y dígito verificador módulo 11).
         /// </summary>
         public static bool EsRucPeruanoValido(string? ruc)
         {
-            if (string.IsNullOrWhiteSpace(ruc)) return false;
+            if (string.IsNullOrWhiteSpace(ruc) || TieneEspacioInicial(ruc)) return false;
             var valor = ruc.Trim();
             if (!Regex.IsMatch(valor, ValidationPatterns.Ruc)) return false;
 
@@ -106,7 +112,7 @@ namespace AppWeb.Validations
         /// </summary>
         public static bool EsTelefonoValido(string? telefono)
         {
-            if (string.IsNullOrWhiteSpace(telefono)) return false;
+            if (string.IsNullOrWhiteSpace(telefono) || TieneEspacioInicial(telefono)) return false;
             var valor = telefono.Trim();
             if (!Regex.IsMatch(valor, ValidationPatterns.Telefono)) return false;
 
@@ -126,7 +132,7 @@ namespace AppWeb.Validations
         /// </summary>
         public static bool EsCorreoValido(string? correo)
         {
-            if (string.IsNullOrWhiteSpace(correo)) return false;
+            if (string.IsNullOrWhiteSpace(correo) || TieneEspacioInicial(correo)) return false;
             var valor = correo.Trim();
             if (!RegexCorreoEstricto.IsMatch(valor)) return false;
 
@@ -168,7 +174,7 @@ namespace AppWeb.Validations
         /// </summary>
         public static bool EsTextoSignificativo(string? texto, int minLongitud = 2, int minLetras = 2)
         {
-            if (string.IsNullOrWhiteSpace(texto)) return false;
+            if (string.IsNullOrWhiteSpace(texto) || TieneEspacioInicial(texto)) return false;
             var valor = texto.Trim();
             if (valor.Length < minLongitud) return false;
 
@@ -205,7 +211,7 @@ namespace AppWeb.Validations
         /// </summary>
         public static bool EsCodigoProductoValido(string? codigo)
         {
-            if (string.IsNullOrWhiteSpace(codigo)) return false;
+            if (string.IsNullOrWhiteSpace(codigo) || TieneEspacioInicial(codigo)) return false;
             var valor = codigo.Trim();
             if (valor.Length < 3 || valor.Length > 20) return false;
             if (!Regex.IsMatch(valor, ValidationPatterns.CodigoBarras)) return false;
@@ -313,6 +319,8 @@ namespace AppWeb.Validations
         public static bool EsDocumentoValido(string? tipoDocumento, string? numeroDocumento)
         {
             if (string.IsNullOrWhiteSpace(tipoDocumento) || string.IsNullOrWhiteSpace(numeroDocumento))
+                return false;
+            if (TieneEspacioInicial(numeroDocumento))
                 return false;
 
             var doc = numeroDocumento.Trim();

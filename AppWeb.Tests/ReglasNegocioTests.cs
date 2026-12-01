@@ -789,13 +789,16 @@ namespace AppWeb.Tests
                 Assert.Equal(rolVendedor.idRol, ctx4.Usuarios.Single().IDROL);
             }
 
-            // Escenario 5: faltan credenciales -> no crea usuario y no lanza error
+            // Escenario 5: si no se configuran credenciales en SeedAdmin -> usa administrador por defecto
             var (ctx5, conn5) = CrearBaseLimpiaSinUsuarios();
             using (conn5)
             using (ctx5)
             {
                 ctx5.InicializarDatosBase(CrearConfigSeed(null, null));
-                Assert.Empty(ctx5.Usuarios);
+                var adminDefault = ctx5.Usuarios.Include(u => u.Rol).Single();
+                Assert.Equal("administrador@gmail.com", adminDefault.correo);
+                Assert.Equal("Administrador", adminDefault.Rol!.nameRol);
+                Assert.True(adminDefault.estado);
             }
         }
 
