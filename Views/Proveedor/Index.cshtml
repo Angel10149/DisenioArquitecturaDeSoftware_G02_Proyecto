@@ -15,6 +15,12 @@
             <h2>Proveedores</h2>
             <div class="breadcrumb">Inicio &gt; <span>Proveedores</span></div>
         </div>
+        @* Botón de regreso: los listados solo tenían el menú lateral para salir *@
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <a asp-controller="Home" asp-action="Index"
+           style="background:#6c757d; color:#fff; padding:9px 16px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+            <i class="fas fa-arrow-left"></i> Volver al inicio
+        </a>
         @if (!User.IsInRole("Socio"))
         {
             <a asp-controller="Proveedor" asp-action="Crear"
@@ -22,6 +28,7 @@
                 <i class="fas fa-plus"></i> Nuevo Proveedor
             </a>
         }
+        </div>
     </div>
 
     @if (TempData["Mensaje"] != null)

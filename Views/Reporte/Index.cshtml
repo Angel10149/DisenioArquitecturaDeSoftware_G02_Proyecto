@@ -14,6 +14,12 @@
                 <span>Reportes</span>
             </div>
         </div>
+        @* Botón de regreso: los listados solo tenían el menú lateral para salir *@
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <a asp-controller="Home" asp-action="Index"
+           style="background:#6c757d; color:#fff; padding:9px 16px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+            <i class="fas fa-arrow-left"></i> Volver al inicio
+        </a>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             @if (User.IsInRole("Administrador"))
             {
@@ -37,6 +43,7 @@
                     style="background:#304D8A; color:#fff; border:none; padding:9px 16px; border-radius:8px; cursor:pointer; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
                 <i class="fas fa-print"></i> Imprimir
             </button>
+        </div>
         </div>
     </div>
 

@@ -15,10 +15,17 @@
                 <span>Caja</span>
             </div>
         </div>
+        @* Botón de regreso: los listados solo tenían el menú lateral para salir *@
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <a asp-controller="Home" asp-action="Index"
+           style="background:#6c757d; color:#fff; padding:9px 16px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
+            <i class="fas fa-arrow-left"></i> Volver al inicio
+        </a>
         <a asp-controller="Caja" asp-action="Cobrar"
            style="background:#28A745; color:#fff; padding:9px 18px; border-radius:8px; text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:8px;">
             <i class="fas fa-cash-register"></i> Cobrar Venta
         </a>
+        </div>
     </div>
 
     @if (TempData["Mensaje"] != null)
