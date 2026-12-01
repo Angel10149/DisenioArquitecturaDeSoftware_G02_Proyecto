@@ -74,7 +74,7 @@
     </div>
 
     <!-- FILA DE GRÁFICOS Y STOCK BAJO -->
-    <div class="row-two-col">
+    <div class="row-two-col@(verMontosVentas ? "" : " single-col")">
         @if (verMontosVentas)
         {
         <div class="chart-box">
@@ -185,7 +185,7 @@
     }
 
     <!-- FILA INFERIOR: VENTAS POR CATEGORÍA Y TOP PRODUCTOS -->
-    <div class="row-bottom">
+    <div class="row-bottom@(verMontosVentas ? "" : " single-col")">
         @if (verMontosVentas)
         {
         <div class="pie-box">

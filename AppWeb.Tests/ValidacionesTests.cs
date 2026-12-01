@@ -391,5 +391,51 @@ namespace AppWeb.Tests
             validaConGmail.mensajePie = "Gracias por su preferencia";
             Assert.True(ValidationHelper.Validar(validaConGmail).EsValido);
         }
+
+        // 13. ListasAlineadas, DecimalesMaximos y razón social opcional para DNI
+        [Fact]
+        public void ListasAlineadas_DetectaListasNulasOConDistintoTamano()
+        {
+            Assert.True(ValidationHelper.ListasAlineadas(new[] { 1, 2 }, new[] { 10, 20 }, new[] { 5m, 6m }));
+            Assert.True(ValidationHelper.ListasAlineadas((int[]?)null, (int[]?)null));
+            Assert.False(ValidationHelper.ListasAlineadas(new[] { 1, 2 }, (int[]?)null));
+            Assert.False(ValidationHelper.ListasAlineadas(new[] { 1, 2 }, new[] { 10 }));
+        }
+
+        [Fact]
+        public void Cliente_RazonSocialOpcionalConDniYObligatoriaConRuc()
+        {
+            var conDniSinRazon = CrearClienteValido();
+            conDniSinRazon.tipoDocumento = "DNI";
+            conDniSinRazon.numeroDocumento = "72345678";
+            conDniSinRazon.razonSocial = "";
+            Assert.True(ValidationHelper.Validar(conDniSinRazon).EsValido);
+
+            var conRucSinRazon = CrearClienteValido();
+            conRucSinRazon.tipoDocumento = "RUC";
+            conRucSinRazon.numeroDocumento = "20123456786";
+            conRucSinRazon.razonSocial = "";
+            Assert.False(ValidationHelper.Validar(conRucSinRazon).EsValido);
+        }
+
+        [Fact]
+        public void DecimalesMaximos_RechazaMasDeDosDecimalesEnProducto()
+        {
+            Assert.True(ValidationHelper.TieneMaximoDecimales(10.25m));
+            Assert.False(ValidationHelper.TieneMaximoDecimales(10.255m));
+
+            var producto = new Producto
+            {
+                codigoBarras = "SKU-002",
+                nombre = "Clavos Acero 2 pulgadas",
+                stockActual = 10,
+                stockMinimo = 2,
+                precioCosto = 5.125m,
+                precioVenta = 8.50m,
+                idCategoria = 1,
+                idUnidadMedida = 1
+            };
+            Assert.False(ValidationHelper.Validar(producto).EsValido);
+        }
     }
 }

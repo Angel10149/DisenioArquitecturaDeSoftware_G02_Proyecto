@@ -829,5 +829,115 @@ namespace AppWeb.Tests
             Assert.Single(await context.Usuarios.ToListAsync());
             Assert.Equal(hashOriginal, (await context.Usuarios.SingleAsync()).password);
         }
+
+        [Fact]
+        public async Task CompraService_EntregasParcialesYFilasDuplicadas_NoSuperanCantidadOrdenada()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var service = CrearCompraService(context);
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First();
+
+                var proveedor = new Proveedor
+                {
+                    ruc = "20555666773",
+                    razonSocial = "Proveedor Parcial S.A.C.",
+                    contacto = "Ana Torres",
+                    telefono = "+51 987654321",
+                    direccion = "Av. Industrial 500",
+                    email = "ventas@parcial.pe",
+                    estado = true
+                };
+                context.Proveedores.Add(proveedor);
+
+                var req = new RequerimientoCompra
+                {
+                    idProducto = producto.idProducto,
+                    idUsuario = usuario.id,
+                    cantidadSugerida = 10,
+                    cantidadRequerida = 10,
+                    fechaRequerida = ValidationHelper.HoyPeru().AddDays(3),
+                    prioridad = "Media",
+                    estado = "Aprobado",
+                    motivo = "Reposición",
+                    fechaCreacion = ValidationHelper.AhoraPeru()
+                };
+                context.RequerimientosCompra.Add(req);
+                await context.SaveChangesAsync();
+
+                // Filas duplicadas en OC cuya suma excede lo requerido (6 + 6 = 12 > 10) -> rechazado
+                var ocExceso = await service.CrearOrdenCompraAsync(proveedor.idProveedor, req.idRequerimiento, usuario.id, new List<DetalleOrdenCompra>
+                {
+                    new() { idProducto = producto.idProducto, cantidad = 6, precioUnitario = 20m },
+                    new() { idProducto = producto.idProducto, cantidad = 6, precioUnitario = 20m }
+                });
+                Assert.False(ocExceso.Ok);
+
+                // OC válida por 10 unidades
+                var ocOk = await service.CrearOrdenCompraAsync(proveedor.idProveedor, req.idRequerimiento, usuario.id, new List<DetalleOrdenCompra>
+                {
+                    new() { idProducto = producto.idProducto, cantidad = 10, precioUnitario = 20m }
+                });
+                Assert.True(ocOk.Ok);
+                var orden = ocOk.Orden!;
+
+                // Ingreso con dos filas repetidas del mismo producto que exceden 10 (6 + 6 = 12) -> rechazado
+                var ingresoDuplicadoExceso = await service.RegistrarIngresoAsync(orden, "Duplicado", new List<DetalleIngreso>
+                {
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 6, cantidadRechazada = 0, costoUnitario = 20m },
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 6, cantidadRechazada = 0, costoUnitario = 20m }
+                });
+                Assert.False(ingresoDuplicadoExceso.Ok);
+
+                // Entrega parcial de 4 unidades -> OC sigue abierta (no Recibida) y no se puede anular
+                var parcial1 = await service.RegistrarIngresoAsync(orden, "Primera entrega", new List<DetalleIngreso>
+                {
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 4, cantidadRechazada = 0, costoUnitario = 20m }
+                });
+                Assert.True(parcial1.Ok);
+                Assert.NotEqual("Recibida", (await context.OrdenesCompra.FindAsync(orden.idOrdenCompra))!.estado);
+
+                var anularConIngreso = await service.CambiarEstadoOrdenCompraAsync(orden.idOrdenCompra, "Anulada");
+                Assert.False(anularConIngreso.Ok);
+
+                // Segunda entrega parcial que completa las 6 restantes -> OC pasa a Recibida
+                var parcial2 = await service.RegistrarIngresoAsync(orden, "Segunda entrega", new List<DetalleIngreso>
+                {
+                    new() { idProducto = producto.idProducto, cantidadRecibida = 6, cantidadRechazada = 0, costoUnitario = 20m }
+                });
+                Assert.True(parcial2.Ok);
+                Assert.Equal("Recibida", (await context.OrdenesCompra.FindAsync(orden.idOrdenCompra))!.estado);
+            }
+        }
+
+        [Fact]
+        public async Task RegistrarCobro_FueraDeEfectivo_ExigeMontoExacto()
+        {
+            var (context, connection) = CrearBaseEnMemoria();
+            using (connection)
+            using (context)
+            {
+                var ventaService = CrearVentaService(context);
+                var cajaService = CrearCajaService(context);
+                var cliente = context.Clientes.First();
+                var usuario = context.Usuarios.First();
+                var producto = context.Productos.First();
+
+                var ventaRes = await ventaService.CrearVentaAsync(cliente.idCliente, usuario.id, null, aplicarIgv: false, new List<DetalleVenta>
+                {
+                    new() { idproducto = producto.idProducto, cantidad = 1, precioUnitario = 50m, descuento = 0m, subtotal = 50m }
+                });
+                int idVenta = ventaRes.IdVenta!.Value;
+
+                var yapeConVuelto = await cajaService.RegistrarCobroAsync(idVenta, usuario.id, "Yape / Plin", 60m, "Boleta");
+                Assert.False(yapeConVuelto.Ok);
+
+                var yapeExacto = await cajaService.RegistrarCobroAsync(idVenta, usuario.id, "Yape / Plin", 50m, "Boleta");
+                Assert.True(yapeExacto.Ok);
+            }
+        }
     }
 }

@@ -288,14 +288,15 @@ namespace AppWeb.Validations
         }
 
         /// <summary>
-        /// Indica si las listas paralelas de un detalle (productos, cantidades, precios...) tienen el mismo tamaño.
-        /// Las listas nulas se ignoran. Si los tamaños no coinciden, alguna fila llegó incompleta y no debe
-        /// descartarse en silencio.
+        /// Indica si las listas paralelas obligatorias de un detalle (productos, cantidades, precios...) tienen
+        /// exactamente el mismo tamaño. Una lista nula cuenta como tamaño 0, por lo que si otra lista sí trae
+        /// elementos se detecta el desalineamiento y no se descarta en silencio.
         /// </summary>
         public static bool ListasAlineadas(params System.Collections.ICollection?[] listas)
         {
-            var tamanos = listas.Where(l => l != null).Select(l => l!.Count).Distinct().Count();
-            return tamanos <= 1;
+            if (listas == null || listas.Length <= 1) return true;
+            int esperado = listas[0]?.Count ?? 0;
+            return listas.All(l => (l?.Count ?? 0) == esperado);
         }
 
         /// <summary>

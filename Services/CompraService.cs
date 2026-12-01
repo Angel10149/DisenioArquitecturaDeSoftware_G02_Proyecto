@@ -339,6 +339,9 @@ namespace AppWeb.Services
                     return (false, $"El requerimiento #{req.idRequerimiento} debe estar en estado 'Aprobado' (estado actual: '{req.estado}').", null);
                 }
 
+                int cantidadMaxima = Math.Min(req.cantidadRequerida, LimitesNegocio.CantidadMaximaPorLinea);
+                int cantidadAcumulada = 0;
+
                 foreach (var det in detalles)
                 {
                     if (det.cantidad <= 0)
@@ -354,12 +357,12 @@ namespace AppWeb.Services
                         return (false, $"La orden de compra solo puede incluir el producto del requerimiento #{req.idRequerimiento}.", null);
                     }
 
-                    // No se compra más de lo que se pidió en el requerimiento (ni más del tope por línea)
-                    int cantidadMaxima = Math.Min(req.cantidadRequerida, LimitesNegocio.CantidadMaximaPorLinea);
-                    if (det.cantidad > cantidadMaxima)
+                    // No se compra más de lo que se pidió en el requerimiento (acumulando filas repetidas del mismo producto)
+                    cantidadAcumulada += det.cantidad;
+                    if (cantidadAcumulada > cantidadMaxima)
                     {
                         await transaction.RollbackAsync();
-                        return (false, $"La cantidad ({det.cantidad}) no puede superar la cantidad requerida en el requerimiento #{req.idRequerimiento} ({req.cantidadRequerida}).", null);
+                        return (false, $"La cantidad total ({cantidadAcumulada}) no puede superar la cantidad requerida en el requerimiento #{req.idRequerimiento} ({req.cantidadRequerida}).", null);
                     }
                     if (det.precioUnitario < 0)
                     {
@@ -537,6 +540,7 @@ namespace AppWeb.Services
                     .ToDictionaryAsync(x => x.idProducto, x => x.total);
 
                 var ahora = ValidationHelper.AhoraPeru();
+                var acumuladoEnEsteIngreso = new Dictionary<int, int>();
                 foreach (var det in detalles)
                 {
                     if (!ordenadosPorProducto.TryGetValue(det.idProducto, out int cantidadOrdenada))
@@ -564,19 +568,23 @@ namespace AppWeb.Services
                         return (false, "El costo unitario admite como máximo 2 decimales.", null);
                     }
 
-                    if (det.cantidadRecibida + det.cantidadRechazada <= 0)
+                    int totalLinea = det.cantidadRecibida + det.cantidadRechazada;
+                    if (totalLinea <= 0)
                     {
                         await transaction.RollbackAsync();
                         return (false, "Cada detalle debe registrar al menos una cantidad recibida o rechazada mayor a 0.", null);
                     }
 
-                    int yaIngresado = yaIngresadoPorProducto.GetValueOrDefault(det.idProducto);
+                    int yaIngresado = yaIngresadoPorProducto.GetValueOrDefault(det.idProducto)
+                        + acumuladoEnEsteIngreso.GetValueOrDefault(det.idProducto);
                     int pendiente = cantidadOrdenada - yaIngresado;
-                    if (det.cantidadRecibida + det.cantidadRechazada > pendiente)
+                    if (totalLinea > pendiente)
                     {
                         await transaction.RollbackAsync();
-                        return (false, $"La suma de cantidad recibida y rechazada ({det.cantidadRecibida + det.cantidadRechazada}) supera lo pendiente por recibir ({pendiente} de {cantidadOrdenada}) para el producto #{det.idProducto}.", null);
+                        return (false, $"La suma de cantidad recibida y rechazada ({totalLinea}) supera lo pendiente por recibir ({pendiente} de {cantidadOrdenada}) para el producto #{det.idProducto}.", null);
                     }
+
+                    acumuladoEnEsteIngreso[det.idProducto] = acumuladoEnEsteIngreso.GetValueOrDefault(det.idProducto) + totalLinea;
 
                     var producto = await _productoRepo.GetByIdAsync(det.idProducto);
                     if (producto == null)

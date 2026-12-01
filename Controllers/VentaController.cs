@@ -76,7 +76,8 @@ namespace AppWeb.Controllers
                 }
 
                 // Si las listas no tienen el mismo tamaño, alguna fila llegó incompleta: antes se descartaba sin avisar
-                if (!ValidationHelper.ListasAlineadas(idProductos, cantidades, preciosUnitarios, descuentos))
+                if (!ValidationHelper.ListasAlineadas(idProductos, cantidades, preciosUnitarios)
+                    || (descuentos != null && descuentos.Count > 0 && !ValidationHelper.ListasAlineadas(idProductos, descuentos)))
                 {
                     ViewData["Error"] = "Los datos del detalle llegaron incompletos: cada fila debe tener producto, cantidad y precio. Vuelva a cargar el formulario.";
                     return View();

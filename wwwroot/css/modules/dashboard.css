@@ -392,6 +392,10 @@
             grid-template-columns: 1fr 1fr;
             gap: 1.5rem;
         }
+        .row-two-col.single-col,
+        .row-bottom.single-col {
+            grid-template-columns: 1fr;
+        }
         .pie-box,
         .top-box {
             min-width: 0;
