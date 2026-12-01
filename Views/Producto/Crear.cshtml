@@ -24,6 +24,8 @@
 
     <div class="table-wrapper" style="max-width: 750px; padding: 24px;">
         <form asp-controller="Producto" asp-action="Crear" method="post" autocomplete="off" data-live-validate="true" novalidate>
+            @* El navegador envía los decimales con punto (1000.00); con __Invariant el servidor no usa la cultura es-PE, donde el punto separa miles *@
+            <input type="hidden" name="__Invariant" value="margenGanancia" />
             <div asp-validation-summary="All" style="color:#DC3545; margin-bottom:15px;"></div>
 
             <div class="form-grid-1-2">

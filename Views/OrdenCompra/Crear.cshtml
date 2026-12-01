@@ -33,6 +33,8 @@
         }
 
         <form asp-controller="OrdenCompra" asp-action="Crear" method="post" autocomplete="off">
+            @* El navegador envía los decimales con punto (1000.00); con __Invariant el servidor no usa la cultura es-PE, donde el punto separa miles *@
+            <input type="hidden" name="__Invariant" value="preciosUnitarios" />
             <div class="form-grid-2" style="gap:16px; margin-bottom:20px;">
                 <div>
                     <label style="display:block; font-weight:500; margin-bottom:6px;">Proveedor</label>

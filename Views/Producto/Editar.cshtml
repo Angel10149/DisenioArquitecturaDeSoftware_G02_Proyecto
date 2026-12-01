@@ -24,6 +24,8 @@
 
     <div class="table-wrapper" style="max-width: 750px; padding: 24px;">
         <form asp-controller="Producto" asp-action="Editar" method="post" autocomplete="off">
+            @* El navegador envía los decimales con punto (1000.00); con __Invariant el servidor no usa la cultura es-PE, donde el punto separa miles *@
+            <input type="hidden" name="__Invariant" value="margenGanancia" />
             <input type="hidden" asp-for="idProducto" />
             <input type="hidden" asp-for="estado" />
             <div asp-validation-summary="All" style="color:#DC3545; margin-bottom:15px;"></div>
