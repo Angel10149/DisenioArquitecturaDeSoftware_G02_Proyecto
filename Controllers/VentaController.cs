@@ -54,7 +54,6 @@ namespace AppWeb.Controllers
         public async Task<IActionResult> Crear(
             int idCliente,
             int? idCotizacion,
-            bool aplicarIgv,
             List<int> idProductos,
             List<int> cantidades,
             List<decimal> preciosUnitarios,
@@ -73,13 +72,6 @@ namespace AppWeb.Controllers
                 if (idCliente <= 0)
                 {
                     ViewData["Error"] = "Debe seleccionar un cliente válido.";
-                    return View();
-                }
-
-                // Un valor que no es true/false en "Aplicar IGV" se trataba como false sin avisar
-                if (ModelState.TryGetValue(nameof(aplicarIgv), out var estadoIgv) && estadoIgv.Errors.Count > 0)
-                {
-                    ViewData["Error"] = "El valor de 'Aplicar IGV' no es válido.";
                     return View();
                 }
 
@@ -155,7 +147,8 @@ namespace AppWeb.Controllers
                     return View();
                 }
 
-                var resultado = await _ventaService.CrearVentaAsync(idCliente, idUsuario, idCotizacion, aplicarIgv, detalles);
+                // El IGV ya no se suma aparte: el precio de lista se fija con el margen de ganancia
+                var resultado = await _ventaService.CrearVentaAsync(idCliente, idUsuario, idCotizacion, aplicarIgv: false, detalles);
                 if (!resultado.Ok)
                 {
                     ViewData["Error"] = resultado.Error;

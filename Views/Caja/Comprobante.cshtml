@@ -39,6 +39,8 @@
     var opGravada = Math.Round(detalles.Any() ? detalles.Sum(d => d.subtotal) : totalVenta, 2);
     var totalDescuentos = Math.Round(detalles.Sum(d => d.descuento), 2);
     var igvMonto = Math.Max(0m, Math.Round(totalVenta - opGravada, 2));
+    // Las ventas nuevas ya no llevan IGV aparte; solo las registradas antes del cambio lo tienen en el total
+    var tieneIgv = igvMonto > 0m;
     var vuelto = Math.Max(0m, Math.Round(Model.montoRecibido - totalVenta, 2));
     var montoEnLetras = ValidationHelper.MontoEnLetras(totalVenta, moneda);
     var claseComprobante = esFactura ? "comprobante-factura" : "comprobante-boleta";
@@ -140,7 +142,7 @@
                     <th>Descripción</th>
                     <th class="num">Cant.</th>
                     <th>U.M.</th>
-                    @if (esFactura)
+                    @if (esFactura && tieneIgv)
                     {
                         <th class="num">Valor Unit.</th>
                         <th class="num">Precio Unit.</th>
@@ -163,7 +165,7 @@
                         <td>@(det.producto?.nombre ?? "-")</td>
                         <td class="num">@det.cantidad</td>
                         <td>@(det.producto?.unidadMedida?.abreviatura ?? "UNI")</td>
-                        @if (esFactura)
+                        @if (esFactura && tieneIgv)
                         {
                             <td class="num">@simbolo @valorUnit.ToString("N2")</td>
                             <td class="num">@simbolo @precioUnitIncIgv.ToString("N2")</td>
@@ -191,10 +193,13 @@
             </div>
 
             <div class="comprobante-totales">
-                <div class="comprobante-total-row">
-                    <span>Op. Gravada:</span>
-                    <strong>@simbolo @opGravada.ToString("N2")</strong>
-                </div>
+                @if (tieneIgv)
+                {
+                    <div class="comprobante-total-row">
+                        <span>Op. Gravada:</span>
+                        <strong>@simbolo @opGravada.ToString("N2")</strong>
+                    </div>
+                }
                 @if (totalDescuentos > 0m)
                 {
                     <div class="comprobante-total-row">
@@ -202,10 +207,13 @@
                         <span>- @simbolo @totalDescuentos.ToString("N2")</span>
                     </div>
                 }
-                <div class="comprobante-total-row">
-                    <span>IGV (@igvPct.ToString("0.##")%):</span>
-                    <strong>@simbolo @igvMonto.ToString("N2")</strong>
-                </div>
+                @if (tieneIgv)
+                {
+                    <div class="comprobante-total-row">
+                        <span>IGV (@igvPct.ToString("0.##")%):</span>
+                        <strong>@simbolo @igvMonto.ToString("N2")</strong>
+                    </div>
+                }
                 <div class="comprobante-total-row comprobante-total-final">
                     <span>IMPORTE TOTAL:</span>
                     <span>@simbolo @totalVenta.ToString("N2")</span>

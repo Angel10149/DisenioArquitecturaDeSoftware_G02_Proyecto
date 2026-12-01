@@ -1,5 +1,4 @@
 ﻿@using System.Globalization
-@inject AppWeb.Services.IConfiguracionService ConfiguracionService
 @{
     ViewData["Title"] = "Nueva Venta";
     Layout = "_LayoutDashboard";
@@ -8,8 +7,6 @@
     var cotizaciones = ViewBag.CotizacionesAprobadas as IEnumerable<AppWeb.Models.Cotizacion> ?? Enumerable.Empty<AppWeb.Models.Cotizacion>();
     var cotSel = ViewBag.CotizacionSeleccionada as AppWeb.Models.Cotizacion;
     int? idCotSel = ViewBag.IdCotizacionSeleccionada as int?;
-    var cfg = await ConfiguracionService.ObtenerActualCacheadaAsync();
-    var igvPorcentaje = cfg?.igv ?? 18m;
 }
 
 <div id="viewCrearVenta" class="view-container active">
@@ -175,21 +172,9 @@
                 </tbody>
             </table>
 
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:20px; padding:14px 16px; background:#f8f9fa; border:1px solid #dee2e6; border-radius:8px;">
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500; margin:0;">
-                    <input type="checkbox" id="chkAplicarIgv" name="aplicarIgv" value="true" checked
-                           data-igv="@igvPorcentaje.ToString(CultureInfo.InvariantCulture)"
-                           style="width:18px; height:18px; accent-color:#304D8A;" />
-                    <span>Aplicar IGV (@igvPorcentaje.ToString("0.##")%)</span>
-                </label>
-
+            @* Sin IGV aparte: el precio de lista ya se fija con el margen de ganancia, así que el total es la suma de los precios *@
+            <div style="display:flex; justify-content:flex-end; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:20px; padding:14px 16px; background:#f8f9fa; border:1px solid #dee2e6; border-radius:8px;">
                 <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-                    <div style="font-size:0.95rem; color:#555;">
-                        Subtotal: <strong id="subtotalVentaTexto">S/ 0.00</strong>
-                    </div>
-                    <div style="font-size:0.95rem; color:#555;">
-                        IGV (@igvPorcentaje.ToString("0.##")%): <strong id="igvVentaTexto">S/ 0.00</strong>
-                    </div>
                     <div style="font-size:1.15rem;">
                         <span>Total Venta:</span>
                         <strong id="totalVentaTexto" style="color:#304D8A;">S/ 0.00</strong>
@@ -215,13 +200,9 @@
     <script>
         (function () {
             const tbody = document.getElementById('detalleBody');
-            const subtotalTexto = document.getElementById('subtotalVentaTexto');
-            const igvTexto = document.getElementById('igvVentaTexto');
             const totalTexto = document.getElementById('totalVentaTexto');
-            const chkAplicarIgv = document.getElementById('chkAplicarIgv');
             const btnAgregar = document.getElementById('btnAgregarFila');
             const plantillaFila = tbody.querySelector('tr').cloneNode(true);
-            const igvPct = parseFloat(chkAplicarIgv?.dataset.igv) || 18;
 
             function recalcular() {
                 let subtotal = 0;
@@ -233,14 +214,8 @@
                     tr.querySelector('.celda-subtotal').textContent = 'S/ ' + sub.toFixed(2);
                     subtotal += sub;
                 });
-                const montoIgv = (chkAplicarIgv && chkAplicarIgv.checked) ? (subtotal * (igvPct / 100)) : 0;
-                const total = subtotal + montoIgv;
-                if (subtotalTexto) subtotalTexto.textContent = 'S/ ' + subtotal.toFixed(2);
-                if (igvTexto) igvTexto.textContent = 'S/ ' + montoIgv.toFixed(2);
-                totalTexto.textContent = 'S/ ' + total.toFixed(2);
+                totalTexto.textContent = 'S/ ' + subtotal.toFixed(2);
             }
-
-            chkAplicarIgv?.addEventListener('change', recalcular);
 
             function enlazarEventos(tr) {
                 const select = tr.querySelector('.select-producto');
